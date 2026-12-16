@@ -5,7 +5,7 @@
 <h1 align="center">Zeiterfassung</h1>
 
 <p align="center">
-  Einfache, moderne Zeiterfassung für Windows 10 und 11 – lokal, ohne Konto, ohne Cloud.
+  Einfache, moderne Zeiterfassung für Windows und Linux – lokal, ohne Konto, ohne Cloud.
 </p>
 
 <p align="center">
@@ -27,12 +27,27 @@
 
 ## Installation
 
+### Windows
+
 1. Unter [Releases](../../releases/latest) die Datei **`Zeiterfassung.exe`** herunterladen.
 2. In einen beliebigen Ordner legen, z. B. `Dokumente\Programme`, und doppelklicken. Eine Installation ist nicht nötig und auch keine .NET-Laufzeit.
 
 > **Windows-SmartScreen-Hinweis:** Die EXE ist nicht digital signiert. Beim ersten Start erscheint deshalb eventuell „Der Computer wurde durch Windows geschützt“. Dann auf **Weitere Informationen → Trotzdem ausführen** klicken.
 
 **Systemvoraussetzungen:** Windows 10 (Version 1809 oder neuer) oder Windows 11, 64 Bit.
+
+### Linux
+
+1. Unter [Releases](../../releases/latest) die Datei **`Zeiterfassung-<Version>-linux-x64.tar.gz`** herunterladen.
+2. Entpacken und installieren (ohne root-Rechte, nur für deinen Benutzer):
+   ```sh
+   tar -xzf Zeiterfassung-*-linux-x64.tar.gz
+   cd Zeiterfassung-*-linux-x64
+   ./install.sh
+   ```
+3. Die App erscheint im Anwendungsmenü als **Zeiterfassung**. Ohne Installation geht es auch direkt mit `./Zeiterfassung`.
+
+**Systemvoraussetzungen:** 64-Bit-Linux mit grafischer Oberfläche (X11 oder XWayland), z. B. Ubuntu 22.04+, Debian 12+, Fedora, Linux Mint. Benötigt werden die üblichen Desktop-Bibliotheken `libICU` und `fontconfig`; sie sind auf Desktop-Systemen in der Regel vorhanden.
 
 ## So funktioniert's
 
@@ -52,9 +67,9 @@
 
 ### Wo liegen meine Daten?
 
-Standardmäßig lokal unter `%LOCALAPPDATA%\Zeiterfassung` (SQLite-Datei). Dort liegt auch der Ordner `Sicherungen`. Die App überträgt nichts ins Internet.
+Standardmäßig lokal unter `%LOCALAPPDATA%\Zeiterfassung` (Windows) bzw. `~/.local/share/Zeiterfassung` (Linux) als SQLite-Datei. Eine Sicherung aus Windows lässt sich unter Linux wiederherstellen und umgekehrt. Dort liegt auch der Ordner `Sicherungen`. Die App überträgt nichts ins Internet.
 
-**MariaDB (optional, ab 10.5):** Unter *Daten & Einstellungen → Speicherort* die Serverdaten eintragen. Es ist immer genau ein Speicher aktiv, es gibt keine Synchronisation. Mit „Lokale Daten nach MariaDB kopieren“ ziehen deine Daten um. Das Passwort wird mit Windows-Datenschutz verschlüsselt gespeichert.
+**MariaDB (optional, ab 10.5):** Unter *Daten & Einstellungen → Speicherort* die Serverdaten eintragen. Es ist immer genau ein Speicher aktiv, es gibt keine Synchronisation. Mit „Lokale Daten nach MariaDB kopieren“ ziehen deine Daten um. Das Passwort wird unter Windows mit Windows-Datenschutz verschlüsselt gespeichert, unter Linux in einer nur für dich lesbaren Datei.
 
 ## Fragen und Fehler melden
 
