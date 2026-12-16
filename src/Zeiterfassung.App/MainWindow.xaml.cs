@@ -36,6 +36,7 @@ public partial class MainWindow : Window
         _settings = settings;
         _store = store;
         UpdateStoreInfo(temporaryLocal);
+        VersionText.Text = $"Version {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
         foreach (var box in new[] { WStart, WEnd, BStart, BEnd })
         {
             box.LostFocus += (_, _) => CompleteTime(box);
