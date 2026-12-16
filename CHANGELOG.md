@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## 1.3.0 – 2026-12-16
+
+- Neu: Linux-Paket als `.deb` für Debian, Ubuntu, Linux Mint und Pop!_OS. Installation per Doppelklick oder `sudo apt install ./zeiterfassung_1.3.0_amd64.deb`, danach im Anwendungsmenü.
+- Neu: Die App prüft beim Start auf GitHub, ob es eine neuere Version gibt, und zeigt sie links mit „Jetzt aktualisieren“ an. Vor dem Update legt sie eine Sicherung an. Unter Windows und beim Linux-tar.gz tauscht sie sich selbst aus, beim `.deb` installiert sie über den Paketmanager (fragt nach dem Passwort). Die Prüfsumme der Datei wird kontrolliert.
+- Die Update-Prüfung lässt sich unter *Daten & Einstellungen → Updates* abschalten oder von Hand starten.
+
 ## 1.2.0 – 2026-12-16
 
 - Neu: Linux-Version mit grafischer Oberfläche (x64). Download als `Zeiterfassung-1.2.0-linux-x64.tar.gz`, Installation per `./install.sh` ohne root-Rechte.

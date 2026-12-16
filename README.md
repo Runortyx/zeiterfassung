@@ -38,7 +38,17 @@
 
 ### Linux
 
-1. Unter [Releases](../../releases/latest) die Datei **`Zeiterfassung-<Version>-linux-x64.tar.gz`** herunterladen.
+**Debian, Ubuntu, Linux Mint, Pop!_OS (empfohlen):** Unter [Releases](../../releases/latest) die Datei **`zeiterfassung_<Version>_amd64.deb`** herunterladen und per Doppelklick installieren, oder im Terminal:
+
+```sh
+sudo apt install ./zeiterfassung_*_amd64.deb
+```
+
+Die App erscheint danach im Anwendungsmenü als **Zeiterfassung**. Deinstallieren mit `sudo apt remove zeiterfassung`, deine Daten bleiben dabei erhalten.
+
+**Andere Distributionen (Fedora, Arch, openSUSE …):**
+
+1. Die Datei **`Zeiterfassung-<Version>-linux-x64.tar.gz`** herunterladen.
 2. Entpacken und installieren (ohne root-Rechte, nur für deinen Benutzer):
    ```sh
    tar -xzf Zeiterfassung-*-linux-x64.tar.gz
@@ -48,6 +58,10 @@
 3. Die App erscheint im Anwendungsmenü als **Zeiterfassung**. Ohne Installation geht es auch direkt mit `./Zeiterfassung`.
 
 **Systemvoraussetzungen:** 64-Bit-Linux mit grafischer Oberfläche (X11 oder XWayland), z. B. Ubuntu 22.04+, Debian 12+, Fedora, Linux Mint. Benötigt werden die üblichen Desktop-Bibliotheken `libICU` und `fontconfig`; sie sind auf Desktop-Systemen in der Regel vorhanden.
+
+## Updates
+
+Beim Start schaut die App auf GitHub nach, ob es eine neuere Version gibt. Wenn ja, erscheint links ein Hinweis mit **Jetzt aktualisieren**. Die App sichert vorher deine Daten, lädt die neue Version, prüft deren Prüfsumme und startet neu. Unter Linux mit `.deb` fragt das System dabei nach deinem Passwort. Die Prüfung lässt sich unter *Daten & Einstellungen → Updates* abschalten. Es werden keine persönlichen Daten übertragen.
 
 ## So funktioniert's
 
@@ -67,7 +81,7 @@
 
 ### Wo liegen meine Daten?
 
-Standardmäßig lokal unter `%LOCALAPPDATA%\Zeiterfassung` (Windows) bzw. `~/.local/share/Zeiterfassung` (Linux) als SQLite-Datei. Eine Sicherung aus Windows lässt sich unter Linux wiederherstellen und umgekehrt. Dort liegt auch der Ordner `Sicherungen`. Die App überträgt nichts ins Internet.
+Standardmäßig lokal unter `%LOCALAPPDATA%\Zeiterfassung` (Windows) bzw. `~/.local/share/Zeiterfassung` (Linux) als SQLite-Datei. Eine Sicherung aus Windows lässt sich unter Linux wiederherstellen und umgekehrt. Dort liegt auch der Ordner `Sicherungen`. Außer der Update-Abfrage bei GitHub überträgt die App nichts ins Internet.
 
 **MariaDB (optional, ab 10.5):** Unter *Daten & Einstellungen → Speicherort* die Serverdaten eintragen. Es ist immer genau ein Speicher aktiv, es gibt keine Synchronisation. Mit „Lokale Daten nach MariaDB kopieren“ ziehen deine Daten um. Das Passwort wird unter Windows mit Windows-Datenschutz verschlüsselt gespeichert, unter Linux in einer nur für dich lesbaren Datei.
 
