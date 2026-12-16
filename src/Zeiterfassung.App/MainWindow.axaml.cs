@@ -209,12 +209,13 @@ public partial class MainWindow : Window
 
     void Nav_Changed(object? sender, RoutedEventArgs e)
     {
-        if (sender is not RadioButton { IsChecked: true } || DayView is null || ReportView is null || DataView is null) return;
-        HideTimeError();
+        if (DayView is null || ReportView is null || DataView is null) return;
+        // Auch beim Abwählen neu setzen: Der neue Knopf meldet sich, bevor der alte abgewählt ist.
         DayView.IsVisible = NavDay.IsChecked == true;
         ReportView.IsVisible = NavReport.IsChecked == true;
         DataView.IsVisible = NavData.IsChecked == true;
-        if (_store is null) return;
+        if (sender is not RadioButton { IsChecked: true } || _store is null) return;
+        HideTimeError();
         if (NavDay.IsChecked == true) RefreshDay();
         if (NavReport.IsChecked == true) RefreshReport();
         if (NavData.IsChecked == true) LoadSettingsForm();
