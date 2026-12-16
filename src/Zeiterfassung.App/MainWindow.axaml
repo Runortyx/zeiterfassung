@@ -84,14 +84,22 @@
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Top" Text="Arbeitsintervalle" Classes="h2"/>
                         <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-                            <Grid ColumnDefinitions="90,90,*">
+                            <Grid ColumnDefinitions="150,150,*">
                                 <StackPanel Margin="0,0,8,0">
                                     <TextBlock Text="Beginn" Classes="label"/>
-                                    <TextBox Name="WStart" KeyDown="IntervalForm_KeyDown" AutomationProperties.Name="Beginn" ToolTip.Tip="z. B. 08:00, 8:00 oder 800"/>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Margin="4,0,0,0" Content="Jetzt" Tag="start" Click="Now_Click"
+                                                ToolTip.Tip="Aktuelle Uhrzeit als Beginn eintragen" AutomationProperties.Name="Beginn auf jetzt setzen"/>
+                                        <TextBox Name="WStart" KeyDown="IntervalForm_KeyDown" AutomationProperties.Name="Beginn" ToolTip.Tip="z. B. 08:00, 8:00 oder 800"/>
+                                    </DockPanel>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Margin="0,0,8,0">
                                     <TextBlock Text="Ende" Classes="label"/>
-                                    <TextBox Name="WEnd" KeyDown="IntervalForm_KeyDown" AutomationProperties.Name="Ende" ToolTip.Tip="Ende vor Beginn = endet am Folgetag"/>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Margin="4,0,0,0" Content="Jetzt" Tag="end" Click="Now_Click"
+                                                ToolTip.Tip="Aktuelle Uhrzeit als Ende eintragen" AutomationProperties.Name="Ende auf jetzt setzen"/>
+                                        <TextBox Name="WEnd" KeyDown="IntervalForm_KeyDown" AutomationProperties.Name="Ende" ToolTip.Tip="Ende vor Beginn = endet am Folgetag"/>
+                                    </DockPanel>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Notiz (optional)" Classes="label"/>

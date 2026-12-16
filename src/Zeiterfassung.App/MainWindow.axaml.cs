@@ -323,6 +323,12 @@ public partial class MainWindow : Window
         return false;
     }
 
+    void Now_Click(object? sender, RoutedEventArgs e)
+    {
+        var box = (sender as Button)?.Tag as string == "start" ? WStart : WEnd;
+        box.Text = DateTime.Now.ToString("HH:mm");
+    }
+
     void IntervalForm_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter) IntervalSave_Click(sender, e);
