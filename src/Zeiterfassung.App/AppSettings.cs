@@ -7,7 +7,8 @@ using Zeiterfassung.Core;
 
 namespace Zeiterfassung.App;
 
-/// <summary>Einstellungen in %LOCALAPPDATA%\Zeiterfassung\settings.json. Das MariaDB-Passwort wird per DPAPI (nur dieser Windows-Benutzer) verschlüsselt.</summary>
+/// <summary>Einstellungen in %LOCALAPPDATA%\Zeiterfassung (Windows) bzw. ~/.local/share/Zeiterfassung (Linux).
+/// MariaDB-Passwort: unter Windows per DPAPI verschlüsselt, unter Linux nur durch Dateirechte 600 geschützt.</summary>
 public class AppSettings
 {
     // ZEITERFASSUNG_DATA: anderer Datenordner (z. B. für Tests oder eine portable Nutzung vom USB-Stick)
@@ -38,15 +39,27 @@ public class AppSettings
         Directory.CreateDirectory(Folder);
         var tmp = FilePath + ".tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(tmp, UnixFileMode.UserRead | UnixFileMode.UserWrite); // enthält ggf. das Passwort
         File.Move(tmp, FilePath, overwrite: true);
     }
 
+    // shortcut: unter Linux kein Schlüsselbund (libsecret), nur Dateirechte 600; bei Bedarf Secret Service anbinden
+    const string PlainPrefix = "plain:";
+
     public string Password
     {
-        get => DbPasswordProtected.Length == 0 ? "" :
-            Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(DbPasswordProtected), null, DataProtectionScope.CurrentUser));
-        set => DbPasswordProtected = value.Length == 0 ? "" :
-            Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(value), null, DataProtectionScope.CurrentUser));
+        get
+        {
+            if (DbPasswordProtected.Length == 0) return "";
+            if (DbPasswordProtected.StartsWith(PlainPrefix))
+                return Encoding.UTF8.GetString(Convert.FromBase64String(DbPasswordProtected[PlainPrefix.Length..]));
+            if (!OperatingSystem.IsWindows()) return ""; // DPAPI-Wert aus Windows: hier nicht lesbar, Passwort neu eingeben
+            return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(DbPasswordProtected), null, DataProtectionScope.CurrentUser));
+        }
+        set => DbPasswordProtected = value.Length == 0 ? ""
+            : OperatingSystem.IsWindows()
+                ? Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(value), null, DataProtectionScope.CurrentUser))
+                : PlainPrefix + Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
     }
 
     public string MariaDbConnectionString() => new MySqlConnectionStringBuilder

@@ -1,0 +1,280 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Zeiterfassung.App.MainWindow"
+        Title="Zeiterfassung" Icon="/Assets/logo.png"
+        Width="1180" Height="780" MinWidth="980" MinHeight="640"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}"
+        FontSize="14" Foreground="{StaticResource Ink}">
+    <Grid ColumnDefinitions="220,*">
+
+        <!-- Navigation -->
+        <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Padding="14,20">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <StackPanel Orientation="Horizontal" Margin="10,0,0,20" Spacing="10">
+                        <Image Source="/Assets/logo.png" Width="32" Height="32" AutomationProperties.Name="Logo"/>
+                        <TextBlock Text="Zeiterfassung" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <RadioButton Name="NavDay" Classes="nav" GroupName="nav" Content="Erfassen" IsChecked="True" IsCheckedChanged="Nav_Changed"/>
+                    <RadioButton Name="NavReport" Classes="nav" GroupName="nav" Content="Auswertung" IsCheckedChanged="Nav_Changed"/>
+                    <RadioButton Name="NavData" Classes="nav" GroupName="nav" Content="Daten &amp; Einstellungen" IsCheckedChanged="Nav_Changed"/>
+                </StackPanel>
+                <TextBlock Name="StoreInfo" DockPanel.Dock="Bottom" VerticalAlignment="Bottom" Classes="hint" FontSize="12" Margin="12,0,0,0"/>
+            </DockPanel>
+        </Border>
+
+        <!-- ============ ERFASSEN ============ -->
+        <Grid Name="DayView" Grid.Column="1" Margin="28,20,28,20" RowDefinitions="Auto,Auto,*">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" Spacing="6">
+                    <Button Content="◀" Width="40" Click="DayPrev_Click" ToolTip.Tip="Vorheriger Tag" AutomationProperties.Name="Vorheriger Tag"/>
+                    <CalendarDatePicker Name="DayPicker" Width="150" SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy"
+                                        SelectedDateChanged="DayPicker_Changed" AutomationProperties.Name="Datum"/>
+                    <Button Content="▶" Width="40" Click="DayNext_Click" ToolTip.Tip="Nächster Tag" AutomationProperties.Name="Nächster Tag"/>
+                    <Button Content="Heute" Click="DayToday_Click"/>
+                </StackPanel>
+                <TextBlock Name="DayTitle" Classes="h1" VerticalAlignment="Center"/>
+            </DockPanel>
+
+            <!-- Tageszusammenfassung -->
+            <Grid Grid.Row="1" Margin="0,16,0,16" ColumnDefinitions="*,*,*">
+                <Border Classes="card" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="Brutto (Summe der Intervalle)" Classes="label"/>
+                        <TextBlock Name="DayGross" Classes="big"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Classes="card" Margin="8,0">
+                    <StackPanel>
+                        <TextBlock Text="Pause (abgezogen)" Classes="label"/>
+                        <TextBlock Name="DayBreak" Classes="big"/>
+                        <Border Name="DayBreakBadge" CornerRadius="10" Padding="8,2" HorizontalAlignment="Left" Margin="0,6,0,0">
+                            <TextBlock Name="DayBreakBadgeText" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        </Border>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Classes="card highlight" Margin="8,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Netto-Arbeitszeit" Classes="label"/>
+                        <TextBlock Name="DayNet" Classes="big" Foreground="{StaticResource Accent}"/>
+                        <TextBlock Name="DayNetHours" Classes="label"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Grid Grid.Row="2" ColumnDefinitions="3*,2*" RowDefinitions="*,Auto">
+                <!-- Intervalle -->
+                <Border Classes="card" Margin="0,0,8,0">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="Arbeitsintervalle" Classes="h2"/>
+                        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                            <Grid ColumnDefinitions="90,90,*">
+                                <StackPanel Margin="0,0,8,0">
+                                    <TextBlock Text="Beginn" Classes="label"/>
+                                    <TextBox Name="WStart" KeyDown="IntervalForm_KeyDown" AutomationProperties.Name="Beginn" ToolTip.Tip="z. B. 08:00, 8:00 oder 800"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                    <TextBlock Text="Ende" Classes="label"/>
+                                    <TextBox Name="WEnd" KeyDown="IntervalForm_KeyDown" AutomationProperties.Name="Ende" ToolTip.Tip="Ende vor Beginn = endet am Folgetag"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Notiz (optional)" Classes="label"/>
+                                    <TextBox Name="WNote" KeyDown="IntervalForm_KeyDown" AutomationProperties.Name="Notiz zum Intervall"/>
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0" Spacing="8">
+                                <Button Name="WSaveBtn" Classes="accent" Content="Intervall hinzufügen" Click="IntervalSave_Click"/>
+                                <Button Name="WCancel" Content="Abbrechen" Click="IntervalCancel_Click" IsVisible="False"/>
+                                <Button Name="WDelete" Content="Löschen" Click="IntervalDelete_Click" IsEnabled="False"/>
+                            </StackPanel>
+                            <TextBlock Name="WError" Classes="error"/>
+                            <TextBlock Classes="hint" Text="Ende vor Beginn bedeutet „endet am Folgetag“ (z. B. 22:00–06:00). Das Intervall zählt zum Tag seines Beginns. Zum Bearbeiten eine Zeile anklicken."/>
+                        </StackPanel>
+                        <DataGrid Name="IntervalGrid" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
+                                  GridLinesVisibility="Horizontal" SelectionChanged="IntervalGrid_SelectionChanged"
+                                  AutomationProperties.Name="Arbeitsintervalle des Tages">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Beginn" Binding="{Binding Start}" Width="Auto"/>
+                                <DataGridTextColumn Header="Ende" Binding="{Binding End}" Width="Auto"/>
+                                <DataGridTextColumn Header="Brutto" Binding="{Binding Gross}" Width="Auto"/>
+                                <DataGridTextColumn Header="Pause" Binding="{Binding Break}" Width="Auto"/>
+                                <DataGridTextColumn Header="Netto" Binding="{Binding Net}" Width="Auto" FontWeight="SemiBold"/>
+                                <DataGridTextColumn Header="Notiz" Binding="{Binding Note}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+
+                <!-- Pausen -->
+                <Border Grid.Column="1" Classes="card" Margin="8,0,0,0">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="Pausen" Classes="h2"/>
+                        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                            <Grid ColumnDefinitions="80,80,*">
+                                <StackPanel Margin="0,0,8,0">
+                                    <TextBlock Text="Von" Classes="label"/>
+                                    <TextBox Name="BStart" KeyDown="BreakForm_KeyDown" AutomationProperties.Name="Pause von"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                    <TextBlock Text="Bis" Classes="label"/>
+                                    <TextBox Name="BEnd" KeyDown="BreakForm_KeyDown" AutomationProperties.Name="Pause bis"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Notiz" Classes="label"/>
+                                    <TextBox Name="BNote" KeyDown="BreakForm_KeyDown" AutomationProperties.Name="Notiz zur Pause"/>
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0" Spacing="8">
+                                <Button Name="BSaveBtn" Classes="accent" Content="Pause hinzufügen" Click="BreakSave_Click"/>
+                                <Button Name="BCancel" Content="Abbrechen" Click="BreakCancel_Click" IsVisible="False"/>
+                                <Button Name="BDelete" Content="Löschen" Click="BreakDelete_Click" IsEnabled="False"/>
+                            </StackPanel>
+                            <TextBlock Name="BError" Classes="error"/>
+                            <TextBlock Name="BreakRuleHint" Classes="hint"/>
+                        </StackPanel>
+                        <DataGrid Name="BreakGrid" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
+                                  GridLinesVisibility="Horizontal" SelectionChanged="BreakGrid_SelectionChanged"
+                                  AutomationProperties.Name="Pausen des Tages">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Von" Binding="{Binding Start}" Width="Auto"/>
+                                <DataGridTextColumn Header="Bis" Binding="{Binding End}" Width="Auto"/>
+                                <DataGridTextColumn Header="Dauer" Binding="{Binding Duration}" Width="Auto"/>
+                                <DataGridTextColumn Header="Notiz" Binding="{Binding Note}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+
+                <TextBlock Name="DayWarnings" Grid.Row="1" Grid.ColumnSpan="2" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+            </Grid>
+        </Grid>
+
+        <!-- ============ AUSWERTUNG ============ -->
+        <Grid Name="ReportView" Grid.Column="1" Margin="28,20,28,20" RowDefinitions="Auto,Auto,Auto,*" IsVisible="False">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="accent" Content="CSV exportieren …" Click="ExportCsv_Click"/>
+                <TextBlock Text="Auswertung" Classes="h1"/>
+            </DockPanel>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,14,0,0" Spacing="6">
+                <ComboBox Name="PeriodKindBox" Width="120" SelectionChanged="PeriodKind_Changed" AutomationProperties.Name="Zeitraum-Art">
+                    <ComboBoxItem Content="Tag"/>
+                    <ComboBoxItem Content="Woche"/>
+                    <ComboBoxItem Content="Monat"/>
+                    <ComboBoxItem Content="Jahr"/>
+                </ComboBox>
+                <Button Content="◀" Width="40" Margin="6,0,0,0" Click="PeriodPrev_Click" AutomationProperties.Name="Vorheriger Zeitraum"/>
+                <TextBlock Name="PeriodLabel" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" MinWidth="280" TextAlignment="Center"/>
+                <Button Content="▶" Width="40" Click="PeriodNext_Click" AutomationProperties.Name="Nächster Zeitraum"/>
+                <CalendarDatePicker Name="PeriodPicker" Width="150" Margin="6,0,0,0" SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy"
+                                    SelectedDateChanged="PeriodPicker_Changed" AutomationProperties.Name="Datum im Zeitraum"/>
+                <Button Content="Heute" Click="PeriodToday_Click"/>
+            </StackPanel>
+            <Grid Grid.Row="2" Margin="0,16,0,16" ColumnDefinitions="*,*,*,*,*">
+                <Border Classes="card" Margin="0,0,6,0"><StackPanel><TextBlock Text="Arbeitstage" Classes="label"/><TextBlock Name="RDays" Classes="big"/></StackPanel></Border>
+                <Border Grid.Column="1" Classes="card" Margin="6,0"><StackPanel><TextBlock Text="Brutto" Classes="label"/><TextBlock Name="RGross" Classes="big"/></StackPanel></Border>
+                <Border Grid.Column="2" Classes="card" Margin="6,0"><StackPanel><TextBlock Text="Pausen abgezogen" Classes="label"/><TextBlock Name="RBreak" Classes="big"/></StackPanel></Border>
+                <Border Grid.Column="3" Classes="card highlight" Margin="6,0"><StackPanel><TextBlock Text="Netto" Classes="label"/><TextBlock Name="RNet" Classes="big" Foreground="{StaticResource Accent}"/><TextBlock Name="RNetHours" Classes="label"/></StackPanel></Border>
+                <Border Grid.Column="4" Classes="card" Margin="6,0,0,0"><StackPanel><TextBlock Text="Ø Netto je Arbeitstag" Classes="label"/><TextBlock Name="RAvg" Classes="big"/></StackPanel></Border>
+            </Grid>
+            <Border Grid.Row="3" Classes="card">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Classes="hint" Text="Doppelklick auf einen Tag öffnet ihn zum Bearbeiten. „Standardpause“ = keine Pause und keine Lücke von mindestens 30 min erfasst, daher automatisch abgezogen."/>
+                    <DataGrid Name="ReportGrid" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                              DoubleTapped="ReportGrid_DoubleTapped" AutomationProperties.Name="Auswertungstabelle">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Datum" Binding="{Binding Label}" Width="Auto"/>
+                            <DataGridTextColumn Header="Intervalle" Binding="{Binding Intervals}" Width="*"/>
+                            <DataGridTextColumn Header="Brutto" Binding="{Binding Gross}" Width="Auto"/>
+                            <DataGridTextColumn Header="Pause" Binding="{Binding Break}" Width="Auto"/>
+                            <DataGridTextColumn Header="Pausenart" Binding="{Binding Source}" Width="Auto"/>
+                            <DataGridTextColumn Header="Netto" Binding="{Binding Net}" Width="Auto" FontWeight="SemiBold"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ============ DATEN & EINSTELLUNGEN ============ -->
+        <ScrollViewer Name="DataView" Grid.Column="1" IsVisible="False" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="28,20,28,28" MaxWidth="860" HorizontalAlignment="Left">
+                <TextBlock Text="Daten &amp; Einstellungen" Classes="h1" Margin="0,0,0,16"/>
+
+                <Border Classes="card" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Pausenregeln" Classes="h2"/>
+                        <TextBlock Classes="hint" Margin="0,0,0,2" Text="1. Jeder Arbeitstag braucht eine Pause von mindestens der Mindestpause (Standard 30 min). Auch eine Lücke dieser Länge zwischen zwei Intervallen zählt als diese Pause."/>
+                        <TextBlock Classes="hint" Margin="0,0,0,2" Text="2. Kürzere Pausen sind nur zusätzlich zu dieser Pause möglich. Erfasste Pausen werden dem Intervall abgezogen, in dem sie liegen."/>
+                        <TextBlock Classes="hint" Margin="0,0,0,10" Text="3. Fehlt die Pause von mindestens 30 min, wird die Mindestpause als „Standardpause“ einmal vom längsten Intervall abgezogen. Eine erfasste Pause ab 30 min ersetzt die Standardpause, sie wird nie zusätzlich abgezogen."/>
+                        <Grid ColumnDefinitions="Auto,Auto">
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Text="Mindest-/Standardpause (Minuten)" Classes="label"/>
+                                <TextBox Name="RuleDefault" Width="160" HorizontalAlignment="Left" AutomationProperties.Name="Mindestpause in Minuten"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Standardpause erst ab Brutto (Minuten, 0 = immer)" Classes="label"/>
+                                <TextBox Name="RuleThreshold" Width="160" HorizontalAlignment="Left" AutomationProperties.Name="Schwelle für Standardpause in Minuten"/>
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button Classes="accent" Content="Regeln speichern" Click="RulesSave_Click"/>
+                            <TextBlock Name="RuleMsg" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <TextBlock Classes="hint" Text="Hinweis: In Deutschland schreibt § 4 ArbZG 30 Minuten Pause erst ab mehr als 6 Stunden Arbeit vor. Wer das abbilden will, setzt die Schwelle auf 360."/>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Sicherung &amp; Wiederherstellung" Classes="h2"/>
+                        <TextBlock Classes="hint" Margin="0,0,0,10" Text="Eine Sicherung ist eine JSON-Datei mit allen Intervallen, Pausen und Pausenregeln – unabhängig davon, ob lokal oder in MariaDB gespeichert wird. Beim Wiederherstellen werden ALLE aktuellen Daten ersetzt; vorher legt die App automatisch eine Sicherheitskopie im Ordner „Sicherungen“ an."/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="accent" Content="Sicherung erstellen …" Click="Backup_Click"/>
+                            <Button Content="Aus Sicherung wiederherstellen …" Click="Restore_Click"/>
+                            <Button Content="Sicherungsordner öffnen" Click="OpenBackupFolder_Click"/>
+                        </StackPanel>
+                        <TextBlock Name="BackupMsg" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card">
+                    <StackPanel>
+                        <TextBlock Text="Speicherort" Classes="h2"/>
+                        <TextBlock Classes="hint" Margin="0,0,0,10" Text="Standard ist eine lokale Datei – die App funktioniert ohne Server. Optional kann stattdessen ein MariaDB-Server (ab 10.5) der aktive Speicher sein. Es wird nicht synchronisiert: Es gilt immer genau ein Speicher. Die lokale Datei bleibt beim Umschalten unverändert erhalten. Zum Umziehen „Lokale Daten nach MariaDB kopieren“ verwenden."/>
+                        <RadioButton Name="StoreLocal" Content="Lokal (SQLite-Datei auf diesem PC)" GroupName="store"/>
+                        <TextBlock Name="LocalPathText" Classes="label" Margin="28,0,0,8"/>
+                        <RadioButton Name="StoreMaria" Content="MariaDB-Server" GroupName="store"/>
+                        <Grid Margin="28,8,0,0" ColumnDefinitions="200,90,170,160,160">
+                            <StackPanel Margin="0,0,8,0"><TextBlock Text="Server" Classes="label"/><TextBox Name="DbHost" AutomationProperties.Name="MariaDB Server"/></StackPanel>
+                            <StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="Port" Classes="label"/><TextBox Name="DbPort" AutomationProperties.Name="MariaDB Port"/></StackPanel>
+                            <StackPanel Grid.Column="2" Margin="0,0,8,0"><TextBlock Text="Datenbank" Classes="label"/><TextBox Name="DbName" AutomationProperties.Name="Datenbankname"/></StackPanel>
+                            <StackPanel Grid.Column="3" Margin="0,0,8,0"><TextBlock Text="Benutzer" Classes="label"/><TextBox Name="DbUser" AutomationProperties.Name="Datenbank-Benutzer"/></StackPanel>
+                            <StackPanel Grid.Column="4"><TextBlock Text="Passwort" Classes="label"/><TextBox Name="DbPassword" PasswordChar="•" AutomationProperties.Name="Datenbank-Passwort"/></StackPanel>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0" Spacing="8">
+                            <Button Classes="accent" Content="Speicherort übernehmen" Click="StoreApply_Click"/>
+                            <Button Content="Verbindung testen" Click="DbTest_Click"/>
+                            <Button Content="Lokale Daten nach MariaDB kopieren …" Click="CopyToMaria_Click"/>
+                        </StackPanel>
+                        <TextBlock Name="StoreMsg" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        <TextBlock Name="PasswordHint" Classes="hint"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Versionsnummer unten rechts (aus <Version> der csproj) -->
+        <TextBlock Name="VersionText" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                   Margin="0,0,14,3" FontSize="11" Foreground="{StaticResource Muted}"/>
+
+        <!-- Fehlerhinweis direkt unter einem Zeitfeld -->
+        <Popup Name="TimePopup" Placement="Bottom" IsLightDismissEnabled="False">
+            <Border Background="#FEF2F2" BorderBrush="{StaticResource Error}" BorderThickness="1" CornerRadius="6" Padding="10,6"
+                    Margin="0,4,8,8" MaxWidth="340" BoxShadow="0 2 8 0 #40000000">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="⚠" Foreground="{StaticResource Error}" FontSize="14"/>
+                    <TextBlock Name="TimePopupText" Foreground="{StaticResource Error}" TextWrapping="Wrap" MaxWidth="290"/>
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</Window>

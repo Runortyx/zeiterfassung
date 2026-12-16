@@ -1,12 +1,12 @@
-﻿using System.Diagnostics;
-using System.IO;
-using System.Text;
-using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Media;
-using Microsoft.Win32;
+﻿using System.Text;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Zeiterfassung.Core;
 
 namespace Zeiterfassung.App;
@@ -18,33 +18,42 @@ record ReportRow(DateOnly Date, bool IsMonth, string Label, string Intervals, st
 public partial class MainWindow : Window
 {
     AppSettings _settings;
-    SqlStore _store = null!;
+    SqlStore _store;
     DateOnly _day = DateOnly.FromDateTime(DateTime.Today);
     Period _period = Period.Of(PeriodKind.Month, DateOnly.FromDateTime(DateTime.Today));
     List<WorkInterval> _nearIntervals = [];
     List<BreakEntry> _dayBreaks = [];
     WorkInterval? _editW;
     BreakEntry? _editB;
+    TextBox? _popupBox;
 
     static string Dur(int m) => TimeInput.FormatDuration(m);
     static string Hm(TimeOnly t) => TimeInput.FormatTime(t);
     static string Hours(int m) => $"= {(m / 60.0).ToString("0.00", Period.German)} Std.";
+    static IBrush Res(string key) => (IBrush)Application.Current!.FindResource(key)!;
+
+    // Für den XAML-Designer/-Loader nötig
+    public MainWindow() : this(new AppSettings(), null!, false) { }
 
     public MainWindow(AppSettings settings, SqlStore store, bool temporaryLocal)
     {
-        InitializeComponent();
         _settings = settings;
         _store = store;
+        InitializeComponent();
         UpdateStoreInfo(temporaryLocal);
         VersionText.Text = $"Version {typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
+        PasswordHint.Text = OperatingSystem.IsWindows()
+            ? "Das Passwort wird mit Windows-Datenschutz (DPAPI) verschlüsselt und kann nur von deinem Windows-Benutzer entschlüsselt werden."
+            : "Das Passwort wird in settings.json gespeichert, die nur für deinen Benutzer lesbar ist (Dateirechte 600).";
         foreach (var box in new[] { WStart, WEnd, BStart, BEnd })
         {
             box.LostFocus += (_, _) => CompleteTime(box);
-            box.TextChanged += (_, _) => { if (TimePopup.PlacementTarget == box) HideTimeError(); };
+            box.TextChanged += (_, _) => { if (_popupBox == box) HideTimeError(); };
         }
         // Popup folgt dem Fenster nicht – beim Verschieben/Verlassen schließen
-        LocationChanged += (_, _) => HideTimeError();
+        PositionChanged += (_, _) => HideTimeError();
         Deactivated += (_, _) => HideTimeError();
+        if (store is null) return;
         DayPicker.SelectedDate = _day.ToDateTime(TimeOnly.MinValue);
         PeriodPicker.SelectedDate = DateTime.Today;
         PeriodKindBox.SelectedIndex = (int)PeriodKind.Month;
@@ -54,17 +63,17 @@ public partial class MainWindow : Window
     // ---------- Speicher ----------
 
     /// <summary>Öffnet den eingestellten Speicher. Ist MariaDB nicht erreichbar, kann lokal weitergearbeitet werden. null = App beenden.</summary>
-    public static (SqlStore Store, bool TemporaryLocal)? OpenStore(AppSettings settings)
+    public static async Task<(SqlStore Store, bool TemporaryLocal)?> OpenStore(AppSettings settings)
     {
         if (settings.UseMariaDb)
         {
             try { return (SqlStore.MariaDb(settings.MariaDbConnectionString()), false); }
             catch (Exception ex)
             {
-                var r = MessageBox.Show($"Die MariaDB-Datenbank ist nicht erreichbar:\n{ex.Message}\n\n"
-                    + "Ja = vorübergehend LOKAL weiterarbeiten (neue Einträge landen in der lokalen Datei, nicht in MariaDB).\n"
-                    + "Nein = App beenden.", "Zeiterfassung – Datenbank nicht erreichbar", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-                if (r != MessageBoxResult.Yes) return null;
+                if (!await Dialogs.Confirm(null, $"Die MariaDB-Datenbank ist nicht erreichbar:\n{ex.Message}\n\n"
+                        + "Ja = vorübergehend LOKAL weiterarbeiten (neue Einträge landen in der lokalen Datei, nicht in MariaDB).\n"
+                        + "Nein = App beenden.", "Zeiterfassung – Datenbank nicht erreichbar"))
+                    return null;
             }
         }
         try
@@ -74,8 +83,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Die lokale Datendatei kann nicht geöffnet werden:\n{AppSettings.LocalDbPath}\n\n{ex.Message}",
-                "Zeiterfassung", MessageBoxButton.OK, MessageBoxImage.Error);
+            await Dialogs.Message(null, $"Die lokale Datendatei kann nicht geöffnet werden:\n{AppSettings.LocalDbPath}\n\n{ex.Message}",
+                "Zeiterfassung", Dialogs.Kind.Error);
             return null;
         }
     }
@@ -89,23 +98,23 @@ public partial class MainWindow : Window
         try { a(); return true; }
         catch (Exception ex)
         {
-            MessageBox.Show($"Die Aktion konnte nicht ausgeführt werden:\n{ex.Message}", "Zeiterfassung", MessageBoxButton.OK, MessageBoxImage.Error);
+            _ = Dialogs.Message(this, $"Die Aktion konnte nicht ausgeführt werden:\n{ex.Message}", "Zeiterfassung", Dialogs.Kind.Error);
             return false;
         }
     }
 
-    static bool Confirm(string text, string title = "Bitte bestätigen") =>
-        MessageBox.Show(text, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+    Task<bool> Confirm(string text, string title = "Bitte bestätigen") => Dialogs.Confirm(this, text, title);
 
     // ---------- Navigation ----------
 
-    void Nav_Checked(object sender, RoutedEventArgs e)
+    void Nav_Changed(object? sender, RoutedEventArgs e)
     {
-        if (DayView is null || ReportView is null || DataView is null) return; // während InitializeComponent
+        if (sender is not RadioButton { IsChecked: true } || DayView is null || ReportView is null || DataView is null) return;
         HideTimeError();
-        DayView.Visibility = NavDay.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ReportView.Visibility = NavReport.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        DataView.Visibility = NavData.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        DayView.IsVisible = NavDay.IsChecked == true;
+        ReportView.IsVisible = NavReport.IsChecked == true;
+        DataView.IsVisible = NavData.IsChecked == true;
+        if (_store is null) return;
         if (NavDay.IsChecked == true) RefreshDay();
         if (NavReport.IsChecked == true) RefreshReport();
         if (NavData.IsChecked == true) LoadSettingsForm();
@@ -122,9 +131,9 @@ public partial class MainWindow : Window
         RefreshDay();
     }
 
-    void DayPrev_Click(object sender, RoutedEventArgs e) => DayPicker.SelectedDate = _day.AddDays(-1).ToDateTime(TimeOnly.MinValue);
-    void DayNext_Click(object sender, RoutedEventArgs e) => DayPicker.SelectedDate = _day.AddDays(1).ToDateTime(TimeOnly.MinValue);
-    void DayToday_Click(object sender, RoutedEventArgs e) => DayPicker.SelectedDate = DateTime.Today;
+    void DayPrev_Click(object? sender, RoutedEventArgs e) => DayPicker.SelectedDate = _day.AddDays(-1).ToDateTime(TimeOnly.MinValue);
+    void DayNext_Click(object? sender, RoutedEventArgs e) => DayPicker.SelectedDate = _day.AddDays(1).ToDateTime(TimeOnly.MinValue);
+    void DayToday_Click(object? sender, RoutedEventArgs e) => DayPicker.SelectedDate = DateTime.Today;
 
     void RefreshDay()
     {
@@ -155,8 +164,8 @@ public partial class MainWindow : Window
             _ => (d.GrossMinutes == 0 ? "Noch keine Einträge" : "Keine Pause (Tag unter der Schwelle)", "Muted", "Bg"),
         };
         DayBreakBadgeText.Text = text;
-        DayBreakBadgeText.Foreground = (Brush)FindResource(fg);
-        DayBreakBadge.Background = (Brush)FindResource(bg);
+        DayBreakBadgeText.Foreground = Res(fg);
+        DayBreakBadge.Background = Res(bg);
         DayWarnings.Text = string.Join("\n", d.Warnings.Select(w => "⚠ " + w));
 
         BreakRuleHint.Text = $"Eine Pause muss mindestens {r.DefaultBreakMinutes} min dauern; kürzere Pausen nur zusätzlich. "
@@ -171,12 +180,12 @@ public partial class MainWindow : Window
         HideTimeError();
         WStart.Text = WEnd.Text = WNote.Text = WError.Text = "";
         WSaveBtn.Content = "Intervall hinzufügen";
-        WCancel.Visibility = Visibility.Collapsed;
+        WCancel.IsVisible = false;
         WDelete.IsEnabled = false;
         IntervalGrid.SelectedItem = null;
     }
 
-    void IntervalGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    void IntervalGrid_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (IntervalGrid.SelectedItem is not IntervalRow row) return;
         _editW = row.Src;
@@ -185,15 +194,14 @@ public partial class MainWindow : Window
         WNote.Text = row.Src.Note;
         WError.Text = "";
         WSaveBtn.Content = "Änderung speichern";
-        WCancel.Visibility = Visibility.Visible;
+        WCancel.IsVisible = true;
         WDelete.IsEnabled = true;
     }
 
-    /// <summary>Vervollständigt eine gültige Eingabe sichtbar: „8“ → „08:00“, „830“ → „08:30“. Ungültiges bleibt stehen.</summary>
-    /// <summary>Leere Felder bleiben ohne Meldung; ungültige Eingaben zeigen das Fehler-Popup.</summary>
+    /// <summary>Leere Felder bleiben ohne Meldung; gültige werden ergänzt („8“ → „08:00“), ungültige zeigen das Fehler-Popup.</summary>
     void CompleteTime(TextBox box)
     {
-        if (box.Text.Trim().Length == 0) return;
+        if ((box.Text ?? "").Trim().Length == 0) return;
         if (TimeInput.TryParse(box.Text, out var t, out var err)) box.Text = Hm(t);
         else ShowTimeError(box, err);
     }
@@ -201,22 +209,23 @@ public partial class MainWindow : Window
     void ShowTimeError(TextBox box, string message)
     {
         HideTimeError();
+        _popupBox = box;
         TimePopupText.Text = message;
         TimePopup.PlacementTarget = box;
         TimePopup.IsOpen = true;
-        box.BorderBrush = (Brush)FindResource("Error");
+        box.Classes.Add("invalid");
         AutomationProperties.SetHelpText(box, message);
     }
 
     void HideTimeError()
     {
-        if (TimePopup.PlacementTarget is TextBox old)
+        if (_popupBox is { } old)
         {
-            old.ClearValue(Control.BorderBrushProperty);
+            old.Classes.Remove("invalid");
             old.ClearValue(AutomationProperties.HelpTextProperty);
         }
+        _popupBox = null;
         TimePopup.IsOpen = false;
-        TimePopup.PlacementTarget = null;
     }
 
     /// <summary>Liest eine Uhrzeit aus dem Feld; bei Fehler Popup am Feld und Fokus dorthin.</summary>
@@ -228,24 +237,24 @@ public partial class MainWindow : Window
         return false;
     }
 
-    void IntervalForm_KeyDown(object sender, KeyEventArgs e)
+    void IntervalForm_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter) IntervalSave_Click(sender, e);
         if (e.Key == Key.Escape) ResetIntervalForm();
     }
 
-    void IntervalCancel_Click(object sender, RoutedEventArgs e) => ResetIntervalForm();
+    void IntervalCancel_Click(object? sender, RoutedEventArgs e) => ResetIntervalForm();
 
-    void IntervalSave_Click(object sender, RoutedEventArgs e)
+    async void IntervalSave_Click(object? sender, RoutedEventArgs e)
     {
         WError.Text = "";
         if (!ReadTime(WStart, out var s) || !ReadTime(WEnd, out var en)) return;
 
-        var c = new WorkInterval(_editW?.Id ?? 0, _day, s, en, WNote.Text.Trim());
+        var c = new WorkInterval(_editW?.Id ?? 0, _day, s, en, (WNote.Text ?? "").Trim());
         if (EntryValidator.ValidateInterval(c, _nearIntervals) is { } msg) { WError.Text = msg; return; }
 
         var mins = TimeCalculator.Minutes(s, en);
-        if (mins > 12 * 60 && !Confirm($"Das Intervall {Hm(s)}–{Hm(en)} dauert {Dur(mins)} Std.{(en <= s ? " und endet am Folgetag" : "")}.\n\nIst das richtig?"))
+        if (mins > 12 * 60 && !await Confirm($"Das Intervall {Hm(s)}–{Hm(en)} dauert {Dur(mins)} Std.{(en <= s ? " und endet am Folgetag" : "")}.\n\nIst das richtig?"))
             return;
 
         if (!Try(() => _store.Save(c))) return;
@@ -254,13 +263,13 @@ public partial class MainWindow : Window
         WStart.Focus();
     }
 
-    void IntervalDelete_Click(object sender, RoutedEventArgs e)
+    async void IntervalDelete_Click(object? sender, RoutedEventArgs e)
     {
         if (_editW is not { } w) return;
         var span = TimeCalculator.Span(w.Start, w.End);
         var inside = _dayBreaks.Where(b => TimeCalculator.BreakOverlap(span, b.Start, b.End) > 0).ToList();
-        if (!Confirm($"Intervall {Hm(w.Start)}–{Hm(w.End)} am {w.Date:dd.MM.yyyy} löschen?"
-                     + (inside.Count > 0 ? $"\n\nDarin liegende Pausen ({inside.Count}) werden ebenfalls gelöscht." : "")))
+        if (!await Confirm($"Intervall {Hm(w.Start)}–{Hm(w.End)} am {w.Date:dd.MM.yyyy} löschen?"
+                           + (inside.Count > 0 ? $"\n\nDarin liegende Pausen ({inside.Count}) werden ebenfalls gelöscht." : "")))
             return;
         Try(() =>
         {
@@ -278,12 +287,12 @@ public partial class MainWindow : Window
         HideTimeError();
         BStart.Text = BEnd.Text = BNote.Text = BError.Text = "";
         BSaveBtn.Content = "Pause hinzufügen";
-        BCancel.Visibility = Visibility.Collapsed;
+        BCancel.IsVisible = false;
         BDelete.IsEnabled = false;
         BreakGrid.SelectedItem = null;
     }
 
-    void BreakGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    void BreakGrid_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (BreakGrid.SelectedItem is not BreakRow row) return;
         _editB = row.Src;
@@ -292,25 +301,29 @@ public partial class MainWindow : Window
         BNote.Text = row.Src.Note;
         BError.Text = "";
         BSaveBtn.Content = "Änderung speichern";
-        BCancel.Visibility = Visibility.Visible;
+        BCancel.IsVisible = true;
         BDelete.IsEnabled = true;
     }
 
-    void BreakForm_KeyDown(object sender, KeyEventArgs e)
+    void BreakForm_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter) BreakSave_Click(sender, e);
         if (e.Key == Key.Escape) ResetBreakForm();
     }
 
-    void BreakCancel_Click(object sender, RoutedEventArgs e) => ResetBreakForm();
+    void BreakCancel_Click(object? sender, RoutedEventArgs e) => ResetBreakForm();
 
-    void BreakSave_Click(object sender, RoutedEventArgs e)
+    void BreakSave_Click(object? sender, RoutedEventArgs e)
     {
         BError.Text = "";
         if (!ReadTime(BStart, out var s) || !ReadTime(BEnd, out var en)) return;
 
-        var c = new BreakEntry(_editB?.Id ?? 0, _day, s, en, BNote.Text.Trim());
-        if (EntryValidator.ValidateBreak(c, _nearIntervals.Where(w => w.Date == _day), _dayBreaks, _settings.Rules.DefaultBreakMinutes) is { } msg) { BError.Text = msg; return; }
+        var c = new BreakEntry(_editB?.Id ?? 0, _day, s, en, (BNote.Text ?? "").Trim());
+        if (EntryValidator.ValidateBreak(c, _nearIntervals.Where(w => w.Date == _day), _dayBreaks, _settings.Rules.DefaultBreakMinutes) is { } msg)
+        {
+            BError.Text = msg;
+            return;
+        }
 
         if (!Try(() => _store.Save(c))) return;
         ResetBreakForm();
@@ -318,10 +331,10 @@ public partial class MainWindow : Window
         BStart.Focus();
     }
 
-    void BreakDelete_Click(object sender, RoutedEventArgs e)
+    async void BreakDelete_Click(object? sender, RoutedEventArgs e)
     {
         if (_editB is not { } b) return;
-        if (!Confirm($"Pause {Hm(b.Start)}–{Hm(b.End)} löschen?")) return;
+        if (!await Confirm($"Pause {Hm(b.Start)}–{Hm(b.End)} löschen?")) return;
         Try(() => _store.DeleteBreak(b.Id));
         ResetBreakForm();
         RefreshDay();
@@ -329,16 +342,16 @@ public partial class MainWindow : Window
 
     // ---------- Auswertung ----------
 
-    void PeriodKind_Changed(object sender, SelectionChangedEventArgs e)
+    void PeriodKind_Changed(object? sender, SelectionChangedEventArgs e)
     {
-        if (_store is null) return;
+        if (_store is null || PeriodKindBox.SelectedIndex < 0) return;
         _period = Period.Of((PeriodKind)PeriodKindBox.SelectedIndex, _period.From);
         RefreshReport();
     }
 
-    void PeriodPrev_Click(object sender, RoutedEventArgs e) { _period = _period.Shift(-1); RefreshReport(); }
-    void PeriodNext_Click(object sender, RoutedEventArgs e) { _period = _period.Shift(1); RefreshReport(); }
-    void PeriodToday_Click(object sender, RoutedEventArgs e) { _period = Period.Of(_period.Kind, DateOnly.FromDateTime(DateTime.Today)); RefreshReport(); }
+    void PeriodPrev_Click(object? sender, RoutedEventArgs e) { _period = _period.Shift(-1); RefreshReport(); }
+    void PeriodNext_Click(object? sender, RoutedEventArgs e) { _period = _period.Shift(1); RefreshReport(); }
+    void PeriodToday_Click(object? sender, RoutedEventArgs e) { _period = Period.Of(_period.Kind, DateOnly.FromDateTime(DateTime.Today)); RefreshReport(); }
 
     void PeriodPicker_Changed(object? sender, SelectionChangedEventArgs e)
     {
@@ -384,7 +397,7 @@ public partial class MainWindow : Window
                 Dur(d.GrossMinutes), Dur(d.DeductedMinutes), CsvExporter.SourceText(d) + (d.Warnings.Count > 0 ? " ⚠" : ""), Dur(d.NetMinutes))).ToList();
     }
 
-    void ReportGrid_DoubleClick(object sender, MouseButtonEventArgs e)
+    void ReportGrid_DoubleTapped(object? sender, TappedEventArgs e)
     {
         if (ReportGrid.SelectedItem is not ReportRow row) return;
         if (row.IsMonth)
@@ -397,24 +410,31 @@ public partial class MainWindow : Window
         NavDay.IsChecked = true;
     }
 
-    void ExportCsv_Click(object sender, RoutedEventArgs e)
+    async Task<string?> PickSavePath(string title, string fileName, string typeName, string pattern)
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedFileName = fileName,
+            DefaultExtension = Path.GetExtension(fileName).TrimStart('.'),
+            FileTypeChoices = [new FilePickerFileType(typeName) { Patterns = [pattern] }],
+        });
+        return file?.TryGetLocalPath();
+    }
+
+    async void ExportCsv_Click(object? sender, RoutedEventArgs e)
     {
         if (LoadSummary() is not { } s) return;
-        var dlg = new SaveFileDialog
-        {
-            Title = "CSV exportieren",
-            Filter = "CSV-Datei (*.csv)|*.csv",
-            FileName = $"Zeiterfassung_{_period.From:yyyy-MM-dd}_bis_{_period.To:yyyy-MM-dd}.csv",
-        };
-        if (dlg.ShowDialog(this) != true) return;
+        if (await PickSavePath("CSV exportieren", $"Zeiterfassung_{_period.From:yyyy-MM-dd}_bis_{_period.To:yyyy-MM-dd}.csv", "CSV-Datei", "*.csv") is not { } path)
+            return;
         try
         {
-            File.WriteAllText(dlg.FileName, CsvExporter.Create(s), new UTF8Encoding(true)); // BOM, damit Excel Umlaute erkennt
-            MessageBox.Show($"Export gespeichert:\n{dlg.FileName}\n\n{s.Days.Count} Tage, Netto {Dur(s.NetMinutes)} Std.", "CSV-Export", MessageBoxButton.OK, MessageBoxImage.Information);
+            File.WriteAllText(path, CsvExporter.Create(s), new UTF8Encoding(true)); // BOM, damit Excel Umlaute erkennt
+            await Dialogs.Message(this, $"Export gespeichert:\n{path}\n\n{s.Days.Count} Tage, Netto {Dur(s.NetMinutes)} Std.", "CSV-Export");
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show($"Die Datei konnte nicht geschrieben werden (ist sie z. B. in Excel geöffnet?):\n{ex.Message}", "CSV-Export", MessageBoxButton.OK, MessageBoxImage.Error);
+            await Dialogs.Message(this, $"Die Datei konnte nicht geschrieben werden (ist sie z. B. in Excel geöffnet?):\n{ex.Message}", "CSV-Export", Dialogs.Kind.Error);
         }
     }
 
@@ -433,20 +453,20 @@ public partial class MainWindow : Window
         DbPort.Text = _settings.DbPort.ToString();
         DbName.Text = _settings.DbName;
         DbUser.Text = _settings.DbUser;
-        DbPassword.Password = "";
+        DbPassword.Text = "";
     }
 
-    static bool ParseInt(string text, int min, int max, string name, out int value, out string error)
+    static bool ParseInt(string? text, int min, int max, string name, out int value, out string error)
     {
         error = "";
-        if (int.TryParse(text.Trim(), out value) && value >= min && value <= max) return true;
+        if (int.TryParse((text ?? "").Trim(), out value) && value >= min && value <= max) return true;
         error = $"{name}: bitte eine ganze Zahl von {min} bis {max} eingeben.";
         return false;
     }
 
-    void RulesSave_Click(object sender, RoutedEventArgs e)
+    void RulesSave_Click(object? sender, RoutedEventArgs e)
     {
-        RuleMsg.Foreground = (Brush)FindResource("Error");
+        RuleMsg.Foreground = Res("Error");
         if (!ParseInt(RuleDefault.Text, 0, 240, "Mindestpause", out var d, out var err)
             || !ParseInt(RuleThreshold.Text, 0, 1440, "Schwelle", out var t, out err))
         {
@@ -455,7 +475,7 @@ public partial class MainWindow : Window
         }
         _settings.Rules = new BreakRules(d, t);
         _settings.Save();
-        RuleMsg.Foreground = (Brush)FindResource("Accent");
+        RuleMsg.Foreground = Res("Accent");
         RuleMsg.Text = "Gespeichert. Alle Auswertungen werden mit den neuen Regeln berechnet.";
     }
 
@@ -477,34 +497,33 @@ public partial class MainWindow : Window
         return (w.Count, b.Count);
     }
 
-    void Backup_Click(object sender, RoutedEventArgs e)
+    async void Backup_Click(object? sender, RoutedEventArgs e)
     {
-        var dlg = new SaveFileDialog
-        {
-            Title = "Sicherung erstellen",
-            Filter = "Zeiterfassungs-Sicherung (*.json)|*.json",
-            FileName = $"Zeiterfassung-Sicherung_{DateTime.Now:yyyy-MM-dd}.json",
-            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-        };
-        if (dlg.ShowDialog(this) != true) return;
+        if (await PickSavePath("Sicherung erstellen", $"Zeiterfassung-Sicherung_{DateTime.Now:yyyy-MM-dd}.json", "Zeiterfassungs-Sicherung", "*.json") is not { } path)
+            return;
         if (Try(() =>
             {
-                var (w, b) = WriteBackup(_store, dlg.FileName);
-                BackupMsg.Text = $"Sicherung gespeichert: {dlg.FileName} ({w} Intervalle, {b} Pausen).";
+                var (w, b) = WriteBackup(_store, path);
+                BackupMsg.Text = $"Sicherung gespeichert: {path} ({w} Intervalle, {b} Pausen).";
             }))
-            BackupMsg.Foreground = (Brush)FindResource("Accent");
+            BackupMsg.Foreground = Res("Accent");
     }
 
-    void Restore_Click(object sender, RoutedEventArgs e)
+    async void Restore_Click(object? sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog { Title = "Sicherung wiederherstellen", Filter = "Zeiterfassungs-Sicherung (*.json)|*.json" };
-        if (dlg.ShowDialog(this) != true) return;
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Sicherung wiederherstellen",
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType("Zeiterfassungs-Sicherung") { Patterns = ["*.json"] }],
+        });
+        if (files.Count == 0 || files[0].TryGetLocalPath() is not { } file) return;
 
         BackupData data;
-        try { data = BackupData.Deserialize(File.ReadAllText(dlg.FileName)); }
+        try { data = BackupData.Deserialize(File.ReadAllText(file)); }
         catch (Exception ex) when (ex is InvalidDataException or IOException)
         {
-            MessageBox.Show(ex.Message, "Wiederherstellen nicht möglich", MessageBoxButton.OK, MessageBoxImage.Error);
+            await Dialogs.Message(this, ex.Message, "Wiederherstellen nicht möglich", Dialogs.Kind.Error);
             return;
         }
 
@@ -512,11 +531,11 @@ public partial class MainWindow : Window
         if (!Try(() => current = _store.LoadAll())) return;
         var range = data.Intervals.Count == 0 ? "" : $" aus dem Zeitraum {data.Intervals.Min(i => i.Date):dd.MM.yyyy}–{data.Intervals.Max(i => i.Date):dd.MM.yyyy}";
 
-        if (!Confirm($"Die Sicherung vom {data.CreatedUtc.ToLocalTime():dd.MM.yyyy HH:mm} enthält {data.Intervals.Count} Intervalle und {data.Breaks.Count} Pausen{range}.\n\n"
-                     + $"Aktuell gespeichert ({_settings.StoreDescription}): {current.w.Count} Intervalle, {current.b.Count} Pausen.\n\n"
-                     + "ACHTUNG: Beim Wiederherstellen werden ALLE aktuellen Daten und die Pausenregeln durch die Sicherung ersetzt.\n"
-                     + "Vorher wird automatisch eine Sicherheitskopie der aktuellen Daten im Ordner „Sicherungen“ angelegt.\n\nJetzt wiederherstellen?",
-                     "Daten werden überschrieben"))
+        if (!await Confirm($"Die Sicherung vom {data.CreatedUtc.ToLocalTime():dd.MM.yyyy HH:mm} enthält {data.Intervals.Count} Intervalle und {data.Breaks.Count} Pausen{range}.\n\n"
+                           + $"Aktuell gespeichert ({_settings.StoreDescription}): {current.w.Count} Intervalle, {current.b.Count} Pausen.\n\n"
+                           + "ACHTUNG: Beim Wiederherstellen werden ALLE aktuellen Daten und die Pausenregeln durch die Sicherung ersetzt.\n"
+                           + "Vorher wird automatisch eine Sicherheitskopie der aktuellen Daten im Ordner „Sicherungen“ angelegt.\n\nJetzt wiederherstellen?",
+                           "Daten werden überschrieben"))
             return;
 
         string safety = "";
@@ -525,20 +544,21 @@ public partial class MainWindow : Window
         _settings.Rules = data.Rules;
         _settings.Save();
         LoadSettingsForm();
-        BackupMsg.Foreground = (Brush)FindResource("Accent");
+        BackupMsg.Foreground = Res("Accent");
         BackupMsg.Text = $"Wiederhergestellt: {data.Intervals.Count} Intervalle, {data.Breaks.Count} Pausen. Sicherheitskopie der vorherigen Daten: {safety}";
     }
 
-    void OpenBackupFolder_Click(object sender, RoutedEventArgs e)
+    async void OpenBackupFolder_Click(object? sender, RoutedEventArgs e)
     {
         Directory.CreateDirectory(AppSettings.BackupFolder);
-        Process.Start(new ProcessStartInfo("explorer.exe", AppSettings.BackupFolder) { UseShellExecute = true });
+        if (!await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(AppSettings.BackupFolder)))
+            await Dialogs.Message(this, $"Der Ordner konnte nicht geöffnet werden:\n{AppSettings.BackupFolder}", "Sicherungsordner");
     }
 
     /// <summary>Einstellungen mit den MariaDB-Feldern aus dem Formular; leeres Passwortfeld = gespeichertes Passwort behalten.</summary>
     AppSettings? MariaFromForm()
     {
-        StoreMsg.Foreground = (Brush)FindResource("Error");
+        StoreMsg.Foreground = Res("Error");
         if (!ParseInt(DbPort.Text, 1, 65535, "Port", out var port, out var err)) { StoreMsg.Text = err; return null; }
         if (string.IsNullOrWhiteSpace(DbHost.Text) || string.IsNullOrWhiteSpace(DbName.Text) || string.IsNullOrWhiteSpace(DbUser.Text))
         {
@@ -550,7 +570,7 @@ public partial class MainWindow : Window
             Rules = _settings.Rules, UseMariaDb = true, DbHost = DbHost.Text.Trim(), DbPort = port, DbName = DbName.Text.Trim(),
             DbUser = DbUser.Text.Trim(), DbPasswordProtected = _settings.DbPasswordProtected,
         };
-        if (DbPassword.Password.Length > 0) s.Password = DbPassword.Password;
+        if (!string.IsNullOrEmpty(DbPassword.Text)) s.Password = DbPassword.Text;
         return s;
     }
 
@@ -559,13 +579,13 @@ public partial class MainWindow : Window
         try { return SqlStore.MariaDb(s.MariaDbConnectionString()); }
         catch (Exception ex)
         {
-            StoreMsg.Foreground = (Brush)FindResource("Error");
+            StoreMsg.Foreground = Res("Error");
             StoreMsg.Text = $"Verbindung fehlgeschlagen: {ex.Message}";
             return null;
         }
     }
 
-    void DbTest_Click(object sender, RoutedEventArgs e)
+    void DbTest_Click(object? sender, RoutedEventArgs e)
     {
         if (MariaFromForm() is not { } s || ConnectMaria(s) is not { } m) return;
         if (!Try(() =>
@@ -573,10 +593,10 @@ public partial class MainWindow : Window
                 var (w, b) = m.LoadAll();
                 StoreMsg.Text = $"Verbindung erfolgreich. In der Datenbank: {w.Count} Intervalle, {b.Count} Pausen.";
             })) return;
-        StoreMsg.Foreground = (Brush)FindResource("Accent");
+        StoreMsg.Foreground = Res("Accent");
     }
 
-    void StoreApply_Click(object sender, RoutedEventArgs e)
+    void StoreApply_Click(object? sender, RoutedEventArgs e)
     {
         if (StoreLocal.IsChecked == true)
         {
@@ -591,31 +611,33 @@ public partial class MainWindow : Window
         }
         _settings.Save();
         UpdateStoreInfo();
-        StoreMsg.Foreground = (Brush)FindResource("Accent");
+        StoreMsg.Foreground = Res("Accent");
         StoreMsg.Text = $"Aktiver Speicher: {_settings.StoreDescription}";
-        DbPassword.Password = "";
+        DbPassword.Text = "";
     }
 
-    void CopyToMaria_Click(object sender, RoutedEventArgs e)
+    async void CopyToMaria_Click(object? sender, RoutedEventArgs e)
     {
         if (MariaFromForm() is not { } s || ConnectMaria(s) is not { } maria) return;
-        Try(() =>
-        {
-            var local = SqlStore.Sqlite(AppSettings.LocalDbPath);
-            var (lw, lb) = local.LoadAll();
-            var (mw, mb) = maria.LoadAll();
-            var hasTarget = mw.Count + mb.Count > 0;
-            if (!Confirm($"Aus der lokalen Datei werden {lw.Count} Intervalle und {lb.Count} Pausen nach MariaDB ({s.DbHost}/{s.DbName}) kopiert."
-                         + (hasTarget ? $"\n\nACHTUNG: Die in MariaDB vorhandenen {mw.Count} Intervalle und {mb.Count} Pausen werden ersetzt. "
-                                        + "Vorher wird eine Sicherheitskopie im Ordner „Sicherungen“ angelegt." : "")
-                         + "\n\nDie lokale Datei bleibt unverändert. Fortfahren?", "Daten nach MariaDB kopieren"))
-                return;
-            var safety = hasTarget ? AutoBackup(maria, "vor-Kopie-nach-MariaDB") : null;
-            maria.ReplaceAll(lw, lb);
-            StoreMsg.Foreground = (Brush)FindResource("Accent");
-            StoreMsg.Text = $"Kopiert: {lw.Count} Intervalle, {lb.Count} Pausen."
-                + (safety is null ? "" : $" Sicherheitskopie: {safety}.")
-                + " Um MariaDB zu nutzen: „MariaDB-Server“ wählen und „Speicherort übernehmen“.";
-        });
+        (List<WorkInterval> w, List<BreakEntry> b) local = ([], []), target = ([], []);
+        if (!Try(() => { local = SqlStore.Sqlite(AppSettings.LocalDbPath).LoadAll(); target = maria.LoadAll(); })) return;
+
+        var hasTarget = target.w.Count + target.b.Count > 0;
+        if (!await Confirm($"Aus der lokalen Datei werden {local.w.Count} Intervalle und {local.b.Count} Pausen nach MariaDB ({s.DbHost}/{s.DbName}) kopiert."
+                           + (hasTarget ? $"\n\nACHTUNG: Die in MariaDB vorhandenen {target.w.Count} Intervalle und {target.b.Count} Pausen werden ersetzt. "
+                                          + "Vorher wird eine Sicherheitskopie im Ordner „Sicherungen“ angelegt." : "")
+                           + "\n\nDie lokale Datei bleibt unverändert. Fortfahren?", "Daten nach MariaDB kopieren"))
+            return;
+
+        string? safety = null;
+        if (!Try(() =>
+            {
+                safety = hasTarget ? AutoBackup(maria, "vor-Kopie-nach-MariaDB") : null;
+                maria.ReplaceAll(local.w, local.b);
+            })) return;
+        StoreMsg.Foreground = Res("Accent");
+        StoreMsg.Text = $"Kopiert: {local.w.Count} Intervalle, {local.b.Count} Pausen."
+            + (safety is null ? "" : $" Sicherheitskopie: {safety}.")
+            + " Um MariaDB zu nutzen: „MariaDB-Server“ wählen und „Speicherort übernehmen“.";
     }
 }

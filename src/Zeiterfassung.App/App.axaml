@@ -1,0 +1,120 @@
+﻿<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Zeiterfassung.App.App"
+             RequestedThemeVariant="Light">
+    <Application.Resources>
+        <!-- Akzentfarbe für Fluent (Buttons „accent“, Auswahl, Fokus) -->
+        <Color x:Key="SystemAccentColor">#0F766E</Color>
+        <Color x:Key="SystemAccentColorDark1">#0D6961</Color>
+        <Color x:Key="SystemAccentColorDark2">#0B5B54</Color>
+        <Color x:Key="SystemAccentColorDark3">#094D47</Color>
+        <Color x:Key="SystemAccentColorLight1">#14857C</Color>
+        <Color x:Key="SystemAccentColorLight2">#2A9A90</Color>
+        <Color x:Key="SystemAccentColorLight3">#4FB0A7</Color>
+
+        <SolidColorBrush x:Key="Bg" Color="#F4F6F8"/>
+        <SolidColorBrush x:Key="Card" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="Line" Color="#E2E8F0"/>
+        <SolidColorBrush x:Key="Ink" Color="#0F172A"/>
+        <SolidColorBrush x:Key="Muted" Color="#475569"/>
+        <SolidColorBrush x:Key="Accent" Color="#0F766E"/>
+        <SolidColorBrush x:Key="AccentSoft" Color="#CCFBF1"/>
+        <SolidColorBrush x:Key="Warn" Color="#92400E"/>
+        <SolidColorBrush x:Key="WarnSoft" Color="#FEF3C7"/>
+        <SolidColorBrush x:Key="Info" Color="#1E40AF"/>
+        <SolidColorBrush x:Key="InfoSoft" Color="#DBEAFE"/>
+        <SolidColorBrush x:Key="Error" Color="#B91C1C"/>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme/>
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
+
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{StaticResource Card}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+        <Style Selector="Border.card.highlight">
+            <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="TextBlock.h1">
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        </Style>
+        <Style Selector="TextBlock.h2">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+        <Style Selector="TextBlock.big">
+            <Setter Property="FontSize" Value="28"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="Foreground" Value="{StaticResource Error}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+        <!-- kompaktere Tabellen: Fluent-Standard schneidet kurze Spaltenköpfe ab -->
+        <Style Selector="DataGridColumnHeader">
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+        </Style>
+        <Style Selector="DataGridCell">
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+        <!-- ungültige Uhrzeit: roter Rahmen -->
+        <Style Selector="TextBox.invalid /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="{StaticResource Error}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+
+        <!-- Navigation links: RadioButton als Menüeintrag -->
+        <Style Selector="RadioButton.nav">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="12,10" Margin="0,2"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                        <ContentPresenter Content="{TemplateBinding Content}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.nav:pointerover">
+            <Setter Property="Background" Value="#E8EEF2"/>
+        </Style>
+        <Style Selector="RadioButton.nav:checked">
+            <Setter Property="Background" Value="{StaticResource AccentSoft}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="RadioButton.nav:focus-visible">
+            <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+    </Application.Styles>
+</Application>

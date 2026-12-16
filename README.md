@@ -1,7 +1,7 @@
-# Zeiterfassung – Windows-Desktop-App
+# Zeiterfassung – Desktop-App für Windows und Linux
 
-Persönliche Zeiterfassung für Windows 10 (ab 1809) und Windows 11.
-Technik: C# / .NET 10 (LTS) / WPF, lokale SQLite-Datei, optional MariaDB.
+Persönliche Zeiterfassung für Windows 10 (ab 1809), Windows 11 und Linux (x64).
+Technik: C# / .NET 10 (LTS) / Avalonia 12, lokale SQLite-Datei, optional MariaDB. Eine Codebasis für alle Plattformen: Jede Änderung gilt für Windows und Linux.
 
 > **Privates Quellcode-Repository.** Die öffentliche Download-Seite (ohne Code) ist das Repository `zeiterfassung`. Deren Inhalt liegt hier im Ordner `public-repo/` (eigenes Git-Repository, hier ignoriert). Neue Version veröffentlichen: siehe [Release](#release).
 
@@ -26,7 +26,9 @@ Im Projektordner ausführen (`$dn` = Pfad zu `dotnet.exe`):
 $dn = "$env:USERPROFILE\.dotnet\dotnet.exe"
 & $dn test tests\Zeiterfassung.Tests                          # Tests
 & $dn run --project src\Zeiterfassung.App                     # Starten zum Entwickeln
-& $dn publish src\Zeiterfassung.App -c Release -o publish     # EXE erzeugen -> publish\Zeiterfassung.exe
+& $dn publish src\Zeiterfassung.App -c Release -r win-x64 -o publish        # Windows -> publish\Zeiterfassung.exe
+& $dn publish src\Zeiterfassung.App -c Release -r linux-x64 -o dist\linux   # Linux-Programm (Cross-Build unter Windows)
+python installer\linux\package.py 1.2.0                                    # -> dist\Zeiterfassung-1.2.0-linux-x64.tar.gz
 ```
 
 Die `nuget.config` im Projekt trägt nuget.org als Paketquelle ein, weil die globale NuGet-Konfiguration hier keine Quelle enthält.
@@ -36,7 +38,7 @@ Die `nuget.config` im Projekt trägt nuget.org als Paketquelle ein, weil die glo
 Wer statt der einzelnen EXE ein Setup möchte: [Inno Setup 6](https://jrsoftware.org/isinfo.php) installieren, dann
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\Zeiterfassung.iss   # -> dist\Zeiterfassung-Setup-1.0.0.exe
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\Zeiterfassung.iss   # -> dist\Zeiterfassung-Setup-1.2.0.exe
 ```
 
 Das Setup installiert ohne Admin-Rechte pro Benutzer und legt einen Startmenü-Eintrag an. Die Daten bleiben bei der Deinstallation erhalten.
@@ -45,10 +47,10 @@ Den Pfad zu `ISCC.exe` an deine Installation anpassen.
 ## Release
 
 1. Die Version in `src/Zeiterfassung.App/Zeiterfassung.App.csproj` (`<Version>`) und in `CHANGELOG.md` erhöhen, dann `CHANGELOG.md` nach `public-repo/` kopieren.
-2. Die EXE bauen (siehe oben), committen und ein Tag setzen: `git tag v1.1.0; git push --tags`.
+2. Windows-EXE und Linux-Paket bauen (siehe oben), committen und ein Tag setzen: `git tag v1.2.0; git push --tags`.
 3. Die EXE im öffentlichen Repo veröffentlichen:
    ```powershell
-   gh release create v1.1.0 publish\Zeiterfassung.exe --repo <konto>/zeiterfassung --title "Zeiterfassung 1.1.0" --notes-file public-repo\CHANGELOG.md
+   gh release create v1.2.0 publish\Zeiterfassung.exe dist\Zeiterfassung-1.2.0-linux-x64.tar.gz --repo <konto>/zeiterfassung --title "Zeiterfassung 1.2.0" --notes-file public-repo\CHANGELOG.md
    ```
 4. Änderungen in `public-repo/` dort committen und pushen.
 
@@ -75,11 +77,11 @@ Netto = Brutto (Summe der Intervalle) − erfasste Pausen − ggf. Standardpause
 
 ## Speicherung, MariaDB, Sicherung
 
-- **Lokal (Standard):** `%LOCALAPPDATA%\Zeiterfassung\zeiterfassung.db` (SQLite). Dort liegen auch `settings.json` und der Ordner `Sicherungen`. Mit der Umgebungsvariable `ZEITERFASSUNG_DATA` lässt sich ein anderer Ordner verwenden (portabel oder zum Testen).
+- **Lokal (Standard):** `%LOCALAPPDATA%\Zeiterfassung\zeiterfassung.db` (SQLite), unter Linux `~/.local/share/Zeiterfassung/zeiterfassung.db`. Dort liegen auch `settings.json` und der Ordner `Sicherungen`. Mit der Umgebungsvariable `ZEITERFASSUNG_DATA` lässt sich ein anderer Ordner verwenden (portabel oder zum Testen).
 - **MariaDB (optional, ab 10.5):** Unter *Daten & Einstellungen → Speicherort* Server, Port, Datenbank, Benutzer und Passwort eintragen, dann „Verbindung testen“ und „Speicherort übernehmen“. Die Tabellen `ze_intervals` und `ze_breaks` legt die App selbst an. Die Datenbank selbst muss vorhanden sein und der Benutzer CREATE-Rechte haben.
   - **Zusammenspiel:** Es ist immer genau **ein** Speicher aktiv, es gibt keine Synchronisation und damit keine Konflikte. Die lokale Datei bleibt beim Umschalten unverändert erhalten. „Lokale Daten nach MariaDB kopieren“ überträgt den lokalen Bestand. Vorhandene MariaDB-Daten werden nach Rückfrage ersetzt, vorher legt die App eine Sicherheitskopie an.
   - Ist MariaDB beim Start nicht erreichbar, fragt die App, ob vorübergehend lokal gearbeitet werden soll. Das wird links unten deutlich angezeigt.
-  - Das Passwort wird per Windows-DPAPI verschlüsselt und ist nur für den eigenen Windows-Benutzer lesbar.
+  - Windows: Das Passwort wird per DPAPI verschlüsselt und ist nur für den eigenen Windows-Benutzer lesbar. Linux: Es steht in `settings.json` mit Dateirechten 600 (nur der eigene Benutzer). Ein unter Windows gespeichertes Passwort muss unter Linux neu eingegeben werden.
 - **Sicherung:** eine JSON-Datei mit allen Intervallen, Pausen und Regeln, unabhängig davon, welcher Speicher aktiv ist.
 - **Wiederherstellen:** Die App zeigt zuerst den Inhalt der Sicherung und den aktuellen Bestand und warnt, dass alles ersetzt wird. Danach legt sie automatisch eine Sicherheitskopie an (`Sicherungen\vor-Wiederherstellung_….json`) und ersetzt die Daten in einer Transaktion (alles oder nichts).
 
@@ -95,7 +97,7 @@ Die Datei ist semikolongetrennt, in UTF-8 mit BOM und nutzt das Dezimalkomma, da
 
 ```
 src/Zeiterfassung.Core   Rechenregeln, Validierung, Zeiträume, CSV, Sicherung, SqlStore (SQLite/MariaDB)
-src/Zeiterfassung.App    WPF-Oberfläche, Einstellungen
+src/Zeiterfassung.App    Avalonia-Oberfläche (Windows + Linux), Einstellungen
 tests/Zeiterfassung.Tests  xUnit-Tests (Core)
-installer/               Inno-Setup-Skript
+installer/               Inno-Setup-Skript (Windows), installer/linux: install.sh, Startmenü-Eintrag, Paketskript
 ```
