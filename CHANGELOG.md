@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 1.6.1 – 2026-12-16
+
+- Behoben: Beim Wechsel zwischen den Seiten blieb die vorherige Seite sichtbar und lag über der neuen (z. B. von „Daten & Einstellungen“ zurück zu „Erfassen“).
+
 ## 1.6.0 – 2026-12-16
 
 - Neu: Dunkelmodus. Der Schalter „Dunkelmodus“ steht links unten, die Wahl bleibt beim nächsten Start erhalten.
