@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Zeiterfassung.Core;
 
 /// <summary>Speicherunabhängige Sicherung (JSON) – funktioniert für SQLite und MariaDB gleichermaßen.</summary>
-public record BackupData(int Version, DateTime CreatedUtc, BreakRules Rules, List<WorkInterval> Intervals, List<BreakEntry> Breaks)
+public record BackupData(int Version, DateTime CreatedUtc, BreakRules Rules, List<WorkInterval> Intervals, List<BreakEntry> Breaks, OpenStamp? Open = null)
 {
     public const int CurrentVersion = 1;
     static readonly JsonSerializerOptions Opts = new() { WriteIndented = true };

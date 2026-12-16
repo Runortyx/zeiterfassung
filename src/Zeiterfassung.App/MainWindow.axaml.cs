@@ -11,7 +11,7 @@ using Zeiterfassung.Core;
 
 namespace Zeiterfassung.App;
 
-record IntervalRow(WorkInterval Src, string Start, string End, string Gross, string Break, string Net, string Note);
+record IntervalRow(WorkInterval Src, string Start, string End, string Gross, string Break, string Net, string Note, bool IsOpen = false);
 record BreakRow(BreakEntry Src, string Start, string End, string Duration, string Note);
 record ReportRow(DateOnly Date, bool IsMonth, string Label, string Intervals, string Gross, string Break, string Source, string Net);
 
@@ -25,6 +25,8 @@ public partial class MainWindow : Window
     List<BreakEntry> _dayBreaks = [];
     UpdateRelease? _update;
     WorkInterval? _editW;
+    OpenStamp? _open;        // offene „Kommt“-Buchung (höchstens eine)
+    bool _editOpen;          // Formular bearbeitet gerade die offene Buchung
     BreakEntry? _editB;
     TextBox? _popupBox;
 
@@ -60,6 +62,7 @@ public partial class MainWindow : Window
         PeriodKindBox.SelectedIndex = (int)PeriodKind.Month;
         LoadSettingsForm();
         Updater.CleanUp();
+        Opened += async (_, _) => await RemindMissingGeht();
         if (settings.CheckForUpdates) Opened += async (_, _) => await CheckForUpdate(manual: false);
     }
 
@@ -226,14 +229,19 @@ public partial class MainWindow : Window
         List<BreakEntry> breaks = [];
         if (!Try(() => (_nearIntervals, breaks) = _store.Load(_day.AddDays(-1), _day.AddDays(1)))) return;
         _dayBreaks = breaks.Where(b => b.Date == _day).ToList();
+        if (!Try(() => _open = _store.LoadOpen())) return;
+        UpdateStampStatus();
         var d = TimeCalculator.CalculateDay(_day, _nearIntervals, _dayBreaks, _settings.Rules);
         var r = _settings.Rules;
 
         DayTitle.Text = _day.ToString("dddd, d. MMMM yyyy", Period.German);
-        IntervalGrid.ItemsSource = d.Intervals.Select(i => new IntervalRow(i.Interval, Hm(i.Interval.Start),
+        var rows = d.Intervals.Select(i => new IntervalRow(i.Interval, Hm(i.Interval.Start),
             Hm(i.Interval.End) + (i.EndsNextDay ? " (+1 Tag)" : ""), Dur(i.GrossMinutes),
             i.BreakMinutes == 0 ? "–" : Dur(i.BreakMinutes) + (i.DefaultBreakApplied ? " (Standard)" : " (erfasst)"),
             Dur(i.NetMinutes), i.Interval.Note)).ToList();
+        if (_open is { } o && o.Date == _day)
+            rows.Add(new IntervalRow(new WorkInterval(0, o.Date, o.Start, o.Start, o.Note), Hm(o.Start), "offen", "–", "–", "–", o.Note, IsOpen: true));
+        IntervalGrid.ItemsSource = rows;
         BreakGrid.ItemsSource = d.Breaks.Select(b => new BreakRow(b, Hm(b.Start), Hm(b.End), Dur(TimeCalculator.Minutes(b.Start, b.End)), b.Note)).ToList();
 
         DayGross.Text = Dur(d.GrossMinutes);
@@ -252,7 +260,10 @@ public partial class MainWindow : Window
         DayBreakBadgeText.Text = text;
         DayBreakBadgeText.Foreground = Res(fg);
         DayBreakBadge.Background = Res(bg);
-        DayWarnings.Text = string.Join("\n", d.Warnings.Select(w => "⚠ " + w));
+        var warnings = d.Warnings.ToList();
+        if (_open is { } op && op.Date == _day)
+            warnings.Add($"Kommt um {Hm(op.Start)} ohne Geht – zählt erst nach der Geht-Buchung zur Arbeitszeit.");
+        DayWarnings.Text = string.Join("\n", warnings.Select(w => "⚠ " + w));
 
         BreakRuleHint.Text = $"Eine Pause muss mindestens {r.DefaultBreakMinutes} min dauern; kürzere Pausen nur zusätzlich. "
             + $"Ohne Pause oder Lücke ab {r.DefaultBreakMinutes} min werden {r.DefaultBreakMinutes} min Standardpause abgezogen"
@@ -263,6 +274,7 @@ public partial class MainWindow : Window
     void ResetIntervalForm()
     {
         _editW = null;
+        _editOpen = false;
         HideTimeError();
         WStart.Text = WEnd.Text = WNote.Text = WError.Text = "";
         WSaveBtn.Content = "Intervall hinzufügen";
@@ -274,9 +286,10 @@ public partial class MainWindow : Window
     void IntervalGrid_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (IntervalGrid.SelectedItem is not IntervalRow row) return;
-        _editW = row.Src;
+        _editOpen = row.IsOpen;
+        _editW = row.IsOpen ? null : row.Src;
         WStart.Text = Hm(row.Src.Start);
-        WEnd.Text = Hm(row.Src.End);
+        WEnd.Text = row.IsOpen ? "" : Hm(row.Src.End);
         WNote.Text = row.Src.Note;
         WError.Text = "";
         WSaveBtn.Content = "Änderung speichern";
@@ -329,6 +342,106 @@ public partial class MainWindow : Window
         box.Text = DateTime.Now.ToString("HH:mm");
     }
 
+    // ---------- Kommt / Geht ----------
+
+    static string StampText(OpenStamp o) => $"{o.Date.ToString("ddd, dd.MM.yyyy", Period.German)} um {Hm(o.Start)}";
+
+    static DateTime NowMinute()
+    {
+        var n = DateTime.Now;
+        return new DateTime(n.Year, n.Month, n.Day, n.Hour, n.Minute, 0);
+    }
+
+    void UpdateStampStatus()
+    {
+        var overdue = _open?.IsOverdue(DateTime.Now) == true;
+        StampStatus.Text = _open is { } o
+            ? (overdue ? $"Geht fehlt! Kommt am {StampText(o)}" : $"Anwesend seit {StampText(o)}")
+            : "Abwesend";
+        StampStatus.Foreground = Res(overdue ? "Error" : _open is null ? "Muted" : "Accent");
+    }
+
+    void ShowDay(DateOnly day)
+    {
+        if (_day == day) RefreshDay();
+        else DayPicker.SelectedDate = day.ToDateTime(TimeOnly.MinValue);
+    }
+
+    /// <summary>Wechselt zum Tag der offenen Buchung und lädt sie ins Formular, damit das Ende nachgetragen werden kann.</summary>
+    void EditOpenStamp(OpenStamp o)
+    {
+        NavDay.IsChecked = true;
+        ShowDay(o.Date);
+        IntervalGrid.SelectedItem = (IntervalGrid.ItemsSource as IEnumerable<IntervalRow>)?.FirstOrDefault(r => r.IsOpen);
+        WEnd.Focus();
+    }
+
+    async Task RemindMissingGeht()
+    {
+        if (!Try(() => _open = _store.LoadOpen()) || _open is not { } o || !o.IsOverdue(DateTime.Now)) return;
+        await Dialogs.Message(this, $"Es fehlt eine Geht-Buchung: Kommt wurde am {StampText(o)} gebucht, Geht nicht.\n\n"
+            + "Bitte trage unter „Ende“ ein, wann du gegangen bist, und speichere.", "Geht-Buchung fehlt", Dialogs.Kind.Warning);
+        EditOpenStamp(o);
+    }
+
+    async void Kommt_Click(object? sender, RoutedEventArgs e)
+    {
+        if (!Try(() => _open = _store.LoadOpen())) return;
+        if (_open is { } o)
+        {
+            await Dialogs.Message(this, $"Du bist bereits seit {StampText(o)} anwesend. Buche zuerst „Geht“.", "Kommt nicht möglich", Dialogs.Kind.Warning);
+            return;
+        }
+        var now = NowMinute();
+        var stamp = new OpenStamp(DateOnly.FromDateTime(now), TimeOnly.FromDateTime(now));
+        List<WorkInterval> near = [];
+        if (!Try(() => near = _store.Load(stamp.Date.AddDays(-1), stamp.Date).Intervals)) return;
+        if (EntryValidator.ValidateClockIn(stamp, near) is { } msg)
+        {
+            await Dialogs.Message(this, msg, "Kommt nicht möglich", Dialogs.Kind.Warning);
+            return;
+        }
+        if (!Try(() => _store.SaveOpen(stamp))) return;
+        ShowDay(stamp.Date);
+    }
+
+    async void Geht_Click(object? sender, RoutedEventArgs e)
+    {
+        if (!Try(() => _open = _store.LoadOpen())) return;
+        if (_open is not { } o)
+        {
+            await Dialogs.Message(this, "Es gibt keine offene Kommt-Buchung. Buche zuerst „Kommt“ oder trage das Intervall unten mit Beginn und Ende ein.",
+                "Geht nicht möglich", Dialogs.Kind.Warning);
+            return;
+        }
+        var now = NowMinute();
+        if (o.CloseAt(now) is not { } w)
+        {
+            await Dialogs.Message(this, $"Die Kommt-Buchung vom {StampText(o)} liegt 24 Stunden oder länger zurück. Bitte trage das Ende von Hand ein.",
+                "Geht von Hand eintragen", Dialogs.Kind.Warning);
+            EditOpenStamp(o);
+            return;
+        }
+        List<WorkInterval> near = [];
+        if (!Try(() => near = _store.Load(o.Date.AddDays(-1), o.Date.AddDays(1)).Intervals)) return;
+        if (EntryValidator.ValidateInterval(w, near) is { } msg)
+        {
+            await Dialogs.Message(this, msg + "\n\nBitte das Ende von Hand eintragen.", "Geht nicht möglich", Dialogs.Kind.Warning);
+            EditOpenStamp(o);
+            return;
+        }
+        var mins = TimeCalculator.Minutes(w.Start, w.End);
+        if (o.IsOverdue(now) && !await Confirm($"Kommt war am {StampText(o)}. Mit Geht jetzt wären das {Dur(mins)} Std.\n\n"
+                                               + "Stimmt das? Mit „Nein“ kannst du das Ende von Hand eintragen."))
+        {
+            EditOpenStamp(o);
+            return;
+        }
+        if (!Try(() => _store.CloseOpen(w))) return;
+        ResetIntervalForm();
+        ShowDay(o.Date);
+    }
+
     void IntervalForm_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter) IntervalSave_Click(sender, e);
@@ -340,16 +453,36 @@ public partial class MainWindow : Window
     async void IntervalSave_Click(object? sender, RoutedEventArgs e)
     {
         WError.Text = "";
-        if (!ReadTime(WStart, out var s) || !ReadTime(WEnd, out var en)) return;
+        if (!ReadTime(WStart, out var s)) return;
+        var note = (WNote.Text ?? "").Trim();
 
-        var c = new WorkInterval(_editW?.Id ?? 0, _day, s, en, (WNote.Text ?? "").Trim());
+        // Nur Beginn = „Kommt“ buchen, Geht folgt später
+        if (string.IsNullOrWhiteSpace(WEnd.Text))
+        {
+            if (_editW is not null) { WError.Text = "Ein gespeichertes Intervall braucht ein Ende."; return; }
+            if (_open is { } other && !_editOpen)
+            {
+                WError.Text = $"Es gibt schon eine offene Kommt-Buchung ({StampText(other)}). Bitte dort zuerst das Ende eintragen.";
+                return;
+            }
+            var o = new OpenStamp(_day, s, note);
+            if (EntryValidator.ValidateClockIn(o, _nearIntervals) is { } m) { WError.Text = m; return; }
+            if (!Try(() => _store.SaveOpen(o))) return;
+            ResetIntervalForm();
+            RefreshDay();
+            return;
+        }
+        if (!ReadTime(WEnd, out var en)) return;
+
+        var c = new WorkInterval(_editW?.Id ?? 0, _day, s, en, note);
         if (EntryValidator.ValidateInterval(c, _nearIntervals) is { } msg) { WError.Text = msg; return; }
 
         var mins = TimeCalculator.Minutes(s, en);
         if (mins > 12 * 60 && !await Confirm($"Das Intervall {Hm(s)}–{Hm(en)} dauert {Dur(mins)} Std.{(en <= s ? " und endet am Folgetag" : "")}.\n\nIst das richtig?"))
             return;
 
-        if (!Try(() => _store.Save(c))) return;
+        var closing = _editOpen;
+        if (!Try(() => { if (closing) _store.CloseOpen(c); else _store.Save(c); })) return;
         ResetIntervalForm();
         RefreshDay();
         WStart.Focus();
@@ -357,6 +490,14 @@ public partial class MainWindow : Window
 
     async void IntervalDelete_Click(object? sender, RoutedEventArgs e)
     {
+        if (_editOpen && _open is { } o)
+        {
+            if (!await Confirm($"Offene Kommt-Buchung {StampText(o)} löschen?")) return;
+            Try(() => _store.SaveOpen(null));
+            ResetIntervalForm();
+            RefreshDay();
+            return;
+        }
         if (_editW is not { } w) return;
         var span = TimeCalculator.Span(w.Start, w.End);
         var inside = _dayBreaks.Where(b => TimeCalculator.BreakOverlap(span, b.Start, b.End) > 0).ToList();
@@ -584,8 +725,9 @@ public partial class MainWindow : Window
     (int Intervals, int Breaks) WriteBackup(SqlStore store, string path)
     {
         var (w, b) = store.LoadAll();
+        var open = store.LoadOpen();
         var tmp = path + ".tmp";
-        File.WriteAllText(tmp, new BackupData(BackupData.CurrentVersion, DateTime.UtcNow, _settings.Rules, w, b).Serialize(), new UTF8Encoding(false));
+        File.WriteAllText(tmp, new BackupData(BackupData.CurrentVersion, DateTime.UtcNow, _settings.Rules, w, b, open).Serialize(), new UTF8Encoding(false));
         File.Move(tmp, path, overwrite: true);
         return (w.Count, b.Count);
     }
@@ -633,7 +775,7 @@ public partial class MainWindow : Window
 
         string safety = "";
         if (!Try(() => safety = AutoBackup(_store, "vor-Wiederherstellung"))) return; // ohne Sicherheitskopie kein Überschreiben
-        if (!Try(() => _store.ReplaceAll(data.Intervals, data.Breaks))) return;
+        if (!Try(() => _store.ReplaceAll(data.Intervals, data.Breaks, data.Open))) return;
         _settings.Rules = data.Rules;
         _settings.Save();
         LoadSettingsForm();
@@ -713,7 +855,14 @@ public partial class MainWindow : Window
     {
         if (MariaFromForm() is not { } s || ConnectMaria(s) is not { } maria) return;
         (List<WorkInterval> w, List<BreakEntry> b) local = ([], []), target = ([], []);
-        if (!Try(() => { local = SqlStore.Sqlite(AppSettings.LocalDbPath).LoadAll(); target = maria.LoadAll(); })) return;
+        OpenStamp? localOpen = null;
+        if (!Try(() =>
+            {
+                var l = SqlStore.Sqlite(AppSettings.LocalDbPath);
+                local = l.LoadAll();
+                localOpen = l.LoadOpen();
+                target = maria.LoadAll();
+            })) return;
 
         var hasTarget = target.w.Count + target.b.Count > 0;
         if (!await Confirm($"Aus der lokalen Datei werden {local.w.Count} Intervalle und {local.b.Count} Pausen nach MariaDB ({s.DbHost}/{s.DbName}) kopiert."
@@ -726,7 +875,7 @@ public partial class MainWindow : Window
         if (!Try(() =>
             {
                 safety = hasTarget ? AutoBackup(maria, "vor-Kopie-nach-MariaDB") : null;
-                maria.ReplaceAll(local.w, local.b);
+                maria.ReplaceAll(local.w, local.b, localOpen);
             })) return;
         StoreMsg.Foreground = Res("Accent");
         StoreMsg.Text = $"Kopiert: {local.w.Count} Intervalle, {local.b.Count} Pausen."

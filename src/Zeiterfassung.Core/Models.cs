@@ -3,6 +3,25 @@ namespace Zeiterfassung.Core;
 /// <summary>Arbeitsintervall. Gehört immer zum Datum seines Beginns; Ende &lt;= Beginn bedeutet „endet am Folgetag“.</summary>
 public record WorkInterval(long Id, DateOnly Date, TimeOnly Start, TimeOnly End, string Note = "");
 
+/// <summary>Offene „Kommt“-Buchung ohne „Geht“. Es gibt höchstens eine; sie zählt noch nicht zur Arbeitszeit.</summary>
+public record OpenStamp(DateOnly Date, TimeOnly Start, string Note = "")
+{
+    /// <summary>Ab so vielen Stunden gilt „Geht“ als vergessen (lang genug für Nachtschichten).</summary>
+    public const int ReminderHours = 12;
+
+    public DateTime StartedAt => Date.ToDateTime(Start);
+
+    public bool IsOverdue(DateTime now) => now - StartedAt >= TimeSpan.FromHours(ReminderHours);
+
+    /// <summary>Intervall für „Geht“ zum Zeitpunkt now (minutengenau); null, wenn die Dauer 0, negativ oder ab 24 h wäre.</summary>
+    public WorkInterval? CloseAt(DateTime now)
+    {
+        var minutes = (long)Math.Floor((now - StartedAt).TotalMinutes);
+        if (minutes <= 0 || minutes >= 24 * 60) return null;
+        return new WorkInterval(0, Date, Start, Start.AddMinutes(minutes), Note);
+    }
+}
+
 /// <summary>Tatsächlich erfasste Pause (von–bis) an einem Arbeitstag.</summary>
 public record BreakEntry(long Id, DateOnly Date, TimeOnly Start, TimeOnly End, string Note = "");
 

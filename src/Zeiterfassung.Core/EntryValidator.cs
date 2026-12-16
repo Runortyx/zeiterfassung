@@ -25,6 +25,19 @@ public static class EntryValidator
         return null;
     }
 
+    /// <summary>„Kommt“ darf nicht in einem bereits erfassten Intervall liegen.</summary>
+    public static string? ValidateClockIn(OpenStamp c, IEnumerable<WorkInterval> nearby)
+    {
+        var t = c.StartedAt;
+        foreach (var o in nearby)
+        {
+            var (os, oe) = Abs(o.Date, o.Start, o.End);
+            if (os <= t && t < oe)
+                return $"Um {TimeInput.FormatTime(c.Start)} läuft bereits das Intervall {o.Date:dd.MM.yyyy} {TimeInput.FormatTime(o.Start)}–{TimeInput.FormatTime(o.End)}.";
+        }
+        return null;
+    }
+
     public static string? ValidateBreak(BreakEntry c, IEnumerable<WorkInterval> dayIntervals, IEnumerable<BreakEntry> dayBreaks, int minBreakMinutes)
     {
         if (c.Start == c.End)

@@ -41,7 +41,7 @@ public sealed class SqlStoreTests : IDisposable
         var store = SqlStore.Sqlite(_path);
         store.Save(new WorkInterval(0, D, new(8, 0), new(12, 0)));
 
-        store.ReplaceAll([new(7, D.AddDays(1), new(9, 0), new(10, 0))], [new(8, D.AddDays(1), new(9, 15), new(9, 30))]);
+        store.ReplaceAll([new(7, D.AddDays(1), new(9, 0), new(10, 0))], [new(8, D.AddDays(1), new(9, 15), new(9, 30))], null);
 
         var (w, b) = store.Load(DateOnly.MinValue, DateOnly.MaxValue);
         Assert.Equal(D.AddDays(1), Assert.Single(w).Date);

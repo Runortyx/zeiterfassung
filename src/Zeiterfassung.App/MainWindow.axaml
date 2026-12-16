@@ -83,6 +83,14 @@
                 <Border Classes="card" Margin="0,0,8,0">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Top" Text="Arbeitsintervalle" Classes="h2"/>
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,8,0,10">
+                            <Button Classes="accent" Content="Kommt" MinWidth="90" Click="Kommt_Click"
+                                    ToolTip.Tip="Jetzt einstempeln" AutomationProperties.Name="Kommt jetzt buchen"/>
+                            <Button Content="Geht" MinWidth="90" Click="Geht_Click"
+                                    ToolTip.Tip="Jetzt ausstempeln" AutomationProperties.Name="Geht jetzt buchen"/>
+                            <TextBlock Name="StampStatus" VerticalAlignment="Center" Margin="6,0,0,0" FontWeight="SemiBold"
+                                       AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
                         <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                             <Grid ColumnDefinitions="150,150,*">
                                 <StackPanel Margin="0,0,8,0">
@@ -112,7 +120,7 @@
                                 <Button Name="WDelete" Content="Löschen" Click="IntervalDelete_Click" IsEnabled="False"/>
                             </StackPanel>
                             <TextBlock Name="WError" Classes="error"/>
-                            <TextBlock Classes="hint" Text="Ende vor Beginn bedeutet „endet am Folgetag“ (z. B. 22:00–06:00). Das Intervall zählt zum Tag seines Beginns. Zum Bearbeiten eine Zeile anklicken."/>
+                            <TextBlock Classes="hint" Text="Ende leer lassen = nur Kommt buchen, das Ende folgt später. Ende vor Beginn bedeutet „endet am Folgetag“ (z. B. 22:00–06:00). Das Intervall zählt zum Tag seines Beginns. Zum Bearbeiten eine Zeile anklicken."/>
                         </StackPanel>
                         <DataGrid Name="IntervalGrid" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
                                   GridLinesVisibility="Horizontal" SelectionChanged="IntervalGrid_SelectionChanged"
