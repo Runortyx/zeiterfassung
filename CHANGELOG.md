@@ -1,5 +1,12 @@
 # Änderungsprotokoll
 
+## 1.5.0 – 2026-12-16
+
+- Neu: Kommt und Geht lassen sich getrennt buchen. Die Knöpfe „Kommt“ und „Geht“ über den Arbeitsintervallen stempeln mit der aktuellen Uhrzeit ein und aus. Daneben steht, ob und seit wann du anwesend bist.
+- Im Formular reicht jetzt der Beginn: Bleibt „Ende“ leer, wird nur Kommt gebucht. Die offene Buchung erscheint in der Liste als „offen“ und lässt sich dort anklicken, um das Ende nachzutragen.
+- Fehlt eine Geht-Buchung länger als 12 Stunden, weist die App beim nächsten Start darauf hin und öffnet den Tag zum Nachtragen.
+- Eine offene Buchung zählt erst nach Geht zur Arbeitszeit. Sie ist in Sicherungen enthalten und wird beim Kopieren nach MariaDB mit übertragen.
+
 ## 1.4.0 – 2026-12-16
 
 - Neu: Neben „Beginn“ und „Ende“ eines Arbeitsintervalls trägt der Knopf „Jetzt“ die aktuelle Uhrzeit ein.

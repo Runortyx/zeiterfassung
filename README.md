@@ -16,6 +16,7 @@
 
 ## Funktionen
 
+- **Kommt und Geht per Knopf**, getrennt buchbar. Vergessene Geht-Buchungen meldet die App beim nächsten Start.
 - **Mehrere Arbeitsintervalle pro Tag**, z. B. 08:00–12:00 und 12:45–17:00, auch über Mitternacht (22:00–06:00).
 - **Pausen mit klarer Regel:** Jeder Arbeitstag braucht eine Pause von mindestens 30 Minuten. Fehlt sie, wird sie automatisch als *Standardpause* abgezogen und farbig markiert. Nichts wird doppelt abgezogen.
 - **Netto-Arbeitszeit auf einen Blick**, je Intervall und je Tag, in Stunden und als Dezimalwert.
