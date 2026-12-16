@@ -1,5 +1,9 @@
 # Änderungsprotokoll
 
+## 1.4.0 – 2026-12-16
+
+- Neu: Neben „Beginn“ und „Ende“ eines Arbeitsintervalls trägt der Knopf „Jetzt“ die aktuelle Uhrzeit ein.
+
 ## 1.3.0 – 2026-12-16
 
 - Neu: Linux-Paket als `.deb` für Debian, Ubuntu, Linux Mint und Pop!_OS. Installation per Doppelklick oder `sudo apt install ./zeiterfassung_1.3.0_amd64.deb`, danach im Anwendungsmenü.
