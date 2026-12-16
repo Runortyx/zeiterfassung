@@ -24,6 +24,7 @@
 - **CSV-Export** für Excel mit Zeitraum, Intervallen, Pausen und Summen.
 - **Sicherung und Wiederherstellung** per Klick. Vor jedem Überschreiben legt die App automatisch eine Sicherheitskopie an.
 - **Schnelle Eingabe:** `8` wird zu `08:00`, `1230` zu `12:30`. Ungültige Zeiten wie `25` werden direkt am Feld erklärt.
+- **Hell oder dunkel:** Dunkelmodus per Schalter links unten.
 - **Optional MariaDB** als zentraler Speicher. Ohne Server läuft die App komplett lokal.
 
 ## Installation

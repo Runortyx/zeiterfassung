@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## 1.6.0 – 2026-12-16
+
+- Neu: Dunkelmodus. Der Schalter „Dunkelmodus“ steht links unten, die Wahl bleibt beim nächsten Start erhalten.
+- Alle Farben (Karten, Tabellen, Hinweise, Fehlermeldungen, Dialoge) haben eine dunkle Variante mit gut lesbarem Kontrast.
+
 ## 1.5.0 – 2026-12-16
 
 - Neu: Kommt und Geht lassen sich getrennt buchen. Die Knöpfe „Kommt“ und „Geht“ über den Arbeitsintervallen stempeln mit der aktuellen Uhrzeit ein und aus. Daneben steht, ob und seit wann du anwesend bist.
