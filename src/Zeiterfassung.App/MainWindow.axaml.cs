@@ -33,7 +33,8 @@ public partial class MainWindow : Window
     static string Dur(int m) => TimeInput.FormatDuration(m);
     static string Hm(TimeOnly t) => TimeInput.FormatTime(t);
     static string Hours(int m) => $"= {(m / 60.0).ToString("0.00", Period.German)} Std.";
-    static IBrush Res(string key) => (IBrush)Application.Current!.FindResource(key)!;
+    /// <summary>Farbe als dynamische Ressource binden, damit sie beim Umschalten hell/dunkel mitwechselt.</summary>
+    static void Paint(Control c, AvaloniaProperty p, string key) => c.Bind(p, c.GetResourceObservable(key));
 
     // Für den XAML-Designer/-Loader nötig
     public MainWindow() : this(new AppSettings(), null!, false) { }
@@ -61,9 +62,19 @@ public partial class MainWindow : Window
         PeriodPicker.SelectedDate = DateTime.Today;
         PeriodKindBox.SelectedIndex = (int)PeriodKind.Month;
         LoadSettingsForm();
+        DarkSwitch.IsChecked = settings.DarkMode;
         Updater.CleanUp();
         Opened += async (_, _) => await RemindMissingGeht();
         if (settings.CheckForUpdates) Opened += async (_, _) => await CheckForUpdate(manual: false);
+    }
+
+    void DarkSwitch_Changed(object? sender, RoutedEventArgs e)
+    {
+        var dark = DarkSwitch.IsChecked == true;
+        App.ApplyTheme(dark);
+        if (_settings.DarkMode == dark) return;
+        _settings.DarkMode = dark;
+        Try(() => _settings.Save());
     }
 
     // ---------- Updates ----------
@@ -94,7 +105,7 @@ public partial class MainWindow : Window
     static void SetMsg(TextBlock t, string text, string brush)
     {
         t.Text = text;
-        t.Foreground = Res(brush);
+        Paint(t, TextBlock.ForegroundProperty, brush);
     }
 
     async void UpdateCheck_Click(object? sender, RoutedEventArgs e)
@@ -258,8 +269,8 @@ public partial class MainWindow : Window
             _ => (d.GrossMinutes == 0 ? "Noch keine Einträge" : "Keine Pause (Tag unter der Schwelle)", "Muted", "Bg"),
         };
         DayBreakBadgeText.Text = text;
-        DayBreakBadgeText.Foreground = Res(fg);
-        DayBreakBadge.Background = Res(bg);
+        Paint(DayBreakBadgeText, TextBlock.ForegroundProperty, fg);
+        Paint(DayBreakBadge, Border.BackgroundProperty, bg);
         var warnings = d.Warnings.ToList();
         if (_open is { } op && op.Date == _day)
             warnings.Add($"Kommt um {Hm(op.Start)} ohne Geht – zählt erst nach der Geht-Buchung zur Arbeitszeit.");
@@ -358,7 +369,7 @@ public partial class MainWindow : Window
         StampStatus.Text = _open is { } o
             ? (overdue ? $"Geht fehlt! Kommt am {StampText(o)}" : $"Anwesend seit {StampText(o)}")
             : "Abwesend";
-        StampStatus.Foreground = Res(overdue ? "Error" : _open is null ? "Muted" : "Accent");
+        Paint(StampStatus, TextBlock.ForegroundProperty, overdue ? "Error" : _open is null ? "Muted" : "Accent");
     }
 
     void ShowDay(DateOnly day)
@@ -700,7 +711,7 @@ public partial class MainWindow : Window
 
     void RulesSave_Click(object? sender, RoutedEventArgs e)
     {
-        RuleMsg.Foreground = Res("Error");
+        Paint(RuleMsg, TextBlock.ForegroundProperty, "Error");
         if (!ParseInt(RuleDefault.Text, 0, 240, "Mindestpause", out var d, out var err)
             || !ParseInt(RuleThreshold.Text, 0, 1440, "Schwelle", out var t, out err))
         {
@@ -709,7 +720,7 @@ public partial class MainWindow : Window
         }
         _settings.Rules = new BreakRules(d, t);
         _settings.Save();
-        RuleMsg.Foreground = Res("Accent");
+        Paint(RuleMsg, TextBlock.ForegroundProperty, "Accent");
         RuleMsg.Text = "Gespeichert. Alle Auswertungen werden mit den neuen Regeln berechnet.";
     }
 
@@ -741,7 +752,7 @@ public partial class MainWindow : Window
                 var (w, b) = WriteBackup(_store, path);
                 BackupMsg.Text = $"Sicherung gespeichert: {path} ({w} Intervalle, {b} Pausen).";
             }))
-            BackupMsg.Foreground = Res("Accent");
+            Paint(BackupMsg, TextBlock.ForegroundProperty, "Accent");
     }
 
     async void Restore_Click(object? sender, RoutedEventArgs e)
@@ -779,7 +790,7 @@ public partial class MainWindow : Window
         _settings.Rules = data.Rules;
         _settings.Save();
         LoadSettingsForm();
-        BackupMsg.Foreground = Res("Accent");
+        Paint(BackupMsg, TextBlock.ForegroundProperty, "Accent");
         BackupMsg.Text = $"Wiederhergestellt: {data.Intervals.Count} Intervalle, {data.Breaks.Count} Pausen. Sicherheitskopie der vorherigen Daten: {safety}";
     }
 
@@ -793,7 +804,7 @@ public partial class MainWindow : Window
     /// <summary>Einstellungen mit den MariaDB-Feldern aus dem Formular; leeres Passwortfeld = gespeichertes Passwort behalten.</summary>
     AppSettings? MariaFromForm()
     {
-        StoreMsg.Foreground = Res("Error");
+        Paint(StoreMsg, TextBlock.ForegroundProperty, "Error");
         if (!ParseInt(DbPort.Text, 1, 65535, "Port", out var port, out var err)) { StoreMsg.Text = err; return null; }
         if (string.IsNullOrWhiteSpace(DbHost.Text) || string.IsNullOrWhiteSpace(DbName.Text) || string.IsNullOrWhiteSpace(DbUser.Text))
         {
@@ -814,7 +825,7 @@ public partial class MainWindow : Window
         try { return SqlStore.MariaDb(s.MariaDbConnectionString()); }
         catch (Exception ex)
         {
-            StoreMsg.Foreground = Res("Error");
+            Paint(StoreMsg, TextBlock.ForegroundProperty, "Error");
             StoreMsg.Text = $"Verbindung fehlgeschlagen: {ex.Message}";
             return null;
         }
@@ -828,7 +839,7 @@ public partial class MainWindow : Window
                 var (w, b) = m.LoadAll();
                 StoreMsg.Text = $"Verbindung erfolgreich. In der Datenbank: {w.Count} Intervalle, {b.Count} Pausen.";
             })) return;
-        StoreMsg.Foreground = Res("Accent");
+        Paint(StoreMsg, TextBlock.ForegroundProperty, "Accent");
     }
 
     void StoreApply_Click(object? sender, RoutedEventArgs e)
@@ -846,7 +857,7 @@ public partial class MainWindow : Window
         }
         _settings.Save();
         UpdateStoreInfo();
-        StoreMsg.Foreground = Res("Accent");
+        Paint(StoreMsg, TextBlock.ForegroundProperty, "Accent");
         StoreMsg.Text = $"Aktiver Speicher: {_settings.StoreDescription}";
         DbPassword.Text = "";
     }
@@ -877,7 +888,7 @@ public partial class MainWindow : Window
                 safety = hasTarget ? AutoBackup(maria, "vor-Kopie-nach-MariaDB") : null;
                 maria.ReplaceAll(local.w, local.b, localOpen);
             })) return;
-        StoreMsg.Foreground = Res("Accent");
+        Paint(StoreMsg, TextBlock.ForegroundProperty, "Accent");
         StoreMsg.Text = $"Kopiert: {local.w.Count} Intervalle, {local.b.Count} Pausen."
             + (safety is null ? "" : $" Sicherheitskopie: {safety}.")
             + " Um MariaDB zu nutzen: „MariaDB-Server“ wählen und „Speicherort übernehmen“.";

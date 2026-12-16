@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -21,6 +21,7 @@ public class AppSettings
     public BreakRules Rules { get; set; } = new();
     public bool UseMariaDb { get; set; }
     public bool CheckForUpdates { get; set; } = true;
+    public bool DarkMode { get; set; }
     public string DbHost { get; set; } = "localhost";
     public int DbPort { get; set; } = 3306;
     public string DbName { get; set; } = "zeiterfassung";

@@ -8,6 +8,9 @@ namespace Zeiterfassung.App;
 
 public partial class App : Application
 {
+    public static void ApplyTheme(bool dark) =>
+        Current!.RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
+
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()
@@ -19,6 +22,7 @@ public partial class App : Application
             Dispatcher.UIThread.Post(async () =>
             {
                 var settings = AppSettings.Load();
+                ApplyTheme(settings.DarkMode);
                 if (await MainWindow.OpenStore(settings) is not { } opened)
                 {
                     desktop.Shutdown(1);

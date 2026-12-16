@@ -40,13 +40,17 @@ public static class Dialogs
             last = b;
         }
 
-        var color = kind switch { Kind.Error => "#B91C1C", Kind.Warning => "#92400E", _ => "#0F766E" };
+        var color = kind switch { Kind.Error => "Error", Kind.Warning => "Warn", _ => "Accent" };
+        var heading = new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeight.SemiBold, Margin = new(0, 0, 0, 10) };
+        heading.Bind(TextBlock.ForegroundProperty, heading.GetResourceObservable(color));   // folgt hell/dunkel
+        win.Bind(Window.BackgroundProperty, win.GetResourceObservable("Card"));
+        win.Bind(Window.ForegroundProperty, win.GetResourceObservable("Ink"));
         win.Content = new StackPanel
         {
             Margin = new(24),
             Children =
             {
-                new TextBlock { Text = title, FontSize = 16, FontWeight = FontWeight.SemiBold, Foreground = Brush.Parse(color), Margin = new(0, 0, 0, 10) },
+                heading,
                 new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 480 },
                 row,
             },

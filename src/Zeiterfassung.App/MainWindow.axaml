@@ -3,12 +3,12 @@
         x:Class="Zeiterfassung.App.MainWindow"
         Title="Zeiterfassung" Icon="/Assets/logo.png"
         Width="1180" Height="780" MinWidth="980" MinHeight="640"
-        WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}"
-        FontSize="14" Foreground="{StaticResource Ink}">
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource Bg}"
+        FontSize="14" Foreground="{DynamicResource Ink}">
     <Grid ColumnDefinitions="220,*">
 
         <!-- Navigation -->
-        <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" Padding="14,20">
+        <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0" Padding="14,20">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
                     <StackPanel Orientation="Horizontal" Margin="10,0,0,20" Spacing="10">
@@ -21,7 +21,7 @@
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom" VerticalAlignment="Bottom">
                     <!-- Hinweis auf neue Version -->
-                    <Border Name="UpdateCard" IsVisible="False" Background="{StaticResource AccentSoft}" BorderBrush="{StaticResource Accent}"
+                    <Border Name="UpdateCard" IsVisible="False" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}"
                             BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,14">
                         <StackPanel Spacing="8">
                             <TextBlock Name="UpdateTitle" FontWeight="SemiBold" TextWrapping="Wrap"/>
@@ -34,6 +34,8 @@
                             <TextBlock Name="UpdateStatus" FontSize="12" TextWrapping="Wrap" IsVisible="False"/>
                         </StackPanel>
                     </Border>
+                    <ToggleSwitch Name="DarkSwitch" OnContent="Dunkelmodus" OffContent="Dunkelmodus" Margin="10,0,0,10"
+                                  IsCheckedChanged="DarkSwitch_Changed" AutomationProperties.Name="Dunkelmodus"/>
                     <TextBlock Name="StoreInfo" Classes="hint" FontSize="12" Margin="12,0,0,0"/>
                 </StackPanel>
             </DockPanel>
@@ -72,7 +74,7 @@
                 <Border Grid.Column="2" Classes="card highlight" Margin="8,0,0,0">
                     <StackPanel>
                         <TextBlock Text="Netto-Arbeitszeit" Classes="label"/>
-                        <TextBlock Name="DayNet" Classes="big" Foreground="{StaticResource Accent}"/>
+                        <TextBlock Name="DayNet" Classes="big" Foreground="{DynamicResource Accent}"/>
                         <TextBlock Name="DayNetHours" Classes="label"/>
                     </StackPanel>
                 </Border>
@@ -177,7 +179,7 @@
                     </DockPanel>
                 </Border>
 
-                <TextBlock Name="DayWarnings" Grid.Row="1" Grid.ColumnSpan="2" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                <TextBlock Name="DayWarnings" Grid.Row="1" Grid.ColumnSpan="2" Foreground="{DynamicResource Warn}" TextWrapping="Wrap" Margin="0,8,0,0"/>
             </Grid>
         </Grid>
 
@@ -205,7 +207,7 @@
                 <Border Classes="card" Margin="0,0,6,0"><StackPanel><TextBlock Text="Arbeitstage" Classes="label"/><TextBlock Name="RDays" Classes="big"/></StackPanel></Border>
                 <Border Grid.Column="1" Classes="card" Margin="6,0"><StackPanel><TextBlock Text="Brutto" Classes="label"/><TextBlock Name="RGross" Classes="big"/></StackPanel></Border>
                 <Border Grid.Column="2" Classes="card" Margin="6,0"><StackPanel><TextBlock Text="Pausen abgezogen" Classes="label"/><TextBlock Name="RBreak" Classes="big"/></StackPanel></Border>
-                <Border Grid.Column="3" Classes="card highlight" Margin="6,0"><StackPanel><TextBlock Text="Netto" Classes="label"/><TextBlock Name="RNet" Classes="big" Foreground="{StaticResource Accent}"/><TextBlock Name="RNetHours" Classes="label"/></StackPanel></Border>
+                <Border Grid.Column="3" Classes="card highlight" Margin="6,0"><StackPanel><TextBlock Text="Netto" Classes="label"/><TextBlock Name="RNet" Classes="big" Foreground="{DynamicResource Accent}"/><TextBlock Name="RNetHours" Classes="label"/></StackPanel></Border>
                 <Border Grid.Column="4" Classes="card" Margin="6,0,0,0"><StackPanel><TextBlock Text="Ø Netto je Arbeitstag" Classes="label"/><TextBlock Name="RAvg" Classes="big"/></StackPanel></Border>
             </Grid>
             <Border Grid.Row="3" Classes="card">
@@ -308,15 +310,15 @@
 
         <!-- Versionsnummer unten rechts (aus <Version> der csproj) -->
         <TextBlock Name="VersionText" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                   Margin="0,0,14,3" FontSize="11" Foreground="{StaticResource Muted}"/>
+                   Margin="0,0,14,3" FontSize="11" Foreground="{DynamicResource Muted}"/>
 
         <!-- Fehlerhinweis direkt unter einem Zeitfeld -->
         <Popup Name="TimePopup" Placement="Bottom" IsLightDismissEnabled="False">
-            <Border Background="#FEF2F2" BorderBrush="{StaticResource Error}" BorderThickness="1" CornerRadius="6" Padding="10,6"
+            <Border Background="{DynamicResource ErrorSoft}" BorderBrush="{DynamicResource Error}" BorderThickness="1" CornerRadius="6" Padding="10,6"
                     Margin="0,4,8,8" MaxWidth="340" BoxShadow="0 2 8 0 #40000000">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Text="⚠" Foreground="{StaticResource Error}" FontSize="14"/>
-                    <TextBlock Name="TimePopupText" Foreground="{StaticResource Error}" TextWrapping="Wrap" MaxWidth="290"/>
+                    <TextBlock Text="⚠" Foreground="{DynamicResource Error}" FontSize="14"/>
+                    <TextBlock Name="TimePopupText" Foreground="{DynamicResource Error}" TextWrapping="Wrap" MaxWidth="290"/>
                 </StackPanel>
             </Border>
         </Popup>
