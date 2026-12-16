@@ -28,7 +28,7 @@ $dn = "$env:USERPROFILE\.dotnet\dotnet.exe"
 & $dn run --project src\Zeiterfassung.App                     # Starten zum Entwickeln
 & $dn publish src\Zeiterfassung.App -c Release -r win-x64 -o publish        # Windows -> publish\Zeiterfassung.exe
 & $dn publish src\Zeiterfassung.App -c Release -r linux-x64 -o dist\linux   # Linux-Programm (Cross-Build unter Windows)
-python installer\linux\package.py 1.2.0                                    # -> dist\Zeiterfassung-1.2.0-linux-x64.tar.gz
+python installer\linux\package.py 1.3.0                                    # -> dist\Zeiterfassung-1.3.0-linux-x64.tar.gz und dist\zeiterfassung_1.3.0_amd64.deb
 ```
 
 Die `nuget.config` im Projekt trägt nuget.org als Paketquelle ein, weil die globale NuGet-Konfiguration hier keine Quelle enthält.
@@ -38,7 +38,7 @@ Die `nuget.config` im Projekt trägt nuget.org als Paketquelle ein, weil die glo
 Wer statt der einzelnen EXE ein Setup möchte: [Inno Setup 6](https://jrsoftware.org/isinfo.php) installieren, dann
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\Zeiterfassung.iss   # -> dist\Zeiterfassung-Setup-1.2.0.exe
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\Zeiterfassung.iss   # -> dist\Zeiterfassung-Setup-1.3.0.exe
 ```
 
 Das Setup installiert ohne Admin-Rechte pro Benutzer und legt einen Startmenü-Eintrag an. Die Daten bleiben bei der Deinstallation erhalten.
@@ -47,10 +47,10 @@ Den Pfad zu `ISCC.exe` an deine Installation anpassen.
 ## Release
 
 1. Die Version in `src/Zeiterfassung.App/Zeiterfassung.App.csproj` (`<Version>`) und in `CHANGELOG.md` erhöhen, dann `CHANGELOG.md` nach `public-repo/` kopieren.
-2. Windows-EXE und Linux-Paket bauen (siehe oben), committen und ein Tag setzen: `git tag v1.2.0; git push --tags`.
+2. Windows-EXE und Linux-Paket bauen (siehe oben), committen und ein Tag setzen: `git tag v1.3.0; git push --tags`.
 3. Die EXE im öffentlichen Repo veröffentlichen:
    ```powershell
-   gh release create v1.2.0 publish\Zeiterfassung.exe dist\Zeiterfassung-1.2.0-linux-x64.tar.gz --repo <konto>/zeiterfassung --title "Zeiterfassung 1.2.0" --notes-file public-repo\CHANGELOG.md
+   gh release create v1.3.0 publish\Zeiterfassung.exe dist\Zeiterfassung-1.3.0-linux-x64.tar.gz dist\zeiterfassung_1.3.0_amd64.deb --repo <konto>/zeiterfassung --title "Zeiterfassung 1.3.0" --notes-file public-repo\CHANGELOG.md
    ```
 4. Änderungen in `public-repo/` dort committen und pushen.
 
@@ -74,6 +74,15 @@ Den Pfad zu `ISCC.exe` an deine Installation anpassen.
 | Validierung | Ungültige Uhrzeiten, Ende gleich Beginn, überschneidende Intervalle (auch mit der Nachtschicht vom Vortag), überschneidende Pausen und Pausen außerhalb der Arbeitszeit werden mit einer Meldung abgelehnt. Bei Intervallen über 12 h fragt die App nach. |
 
 Netto = Brutto (Summe der Intervalle) − erfasste Pausen − ggf. Standardpause.
+
+## Updates
+
+Beim Start fragt die App `api.github.com/repos/Runortyx/zeiterfassung/releases/latest` ab (abschaltbar unter *Daten & Einstellungen → Updates*). Ist die Version neuer, erscheint links ein Hinweis. „Jetzt aktualisieren“ legt eine Sicherung an, lädt die passende Datei, prüft die SHA-256-Prüfsumme aus GitHub und installiert:
+
+- Windows (`Zeiterfassung.exe`) und Linux-tar.gz: Die laufende Datei wird in `*.old` umbenannt, die neue an ihre Stelle gelegt und gestartet. `*.old` wird beim nächsten Start gelöscht.
+- Linux-.deb (Programm liegt unter `/usr`): `pkexec apt-get install -y <datei>.deb`. Ohne pkexec oder bei Abbruch öffnet die App das Paket in der Softwareverwaltung.
+
+Für den Updater muss jedes Release diese Dateinamen tragen: `Zeiterfassung.exe`, `Zeiterfassung-X.Y.Z-linux-x64.tar.gz`, `zeiterfassung_X.Y.Z_amd64.deb`.
 
 ## Speicherung, MariaDB, Sicherung
 

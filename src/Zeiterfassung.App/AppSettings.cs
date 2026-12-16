@@ -20,6 +20,7 @@ public class AppSettings
 
     public BreakRules Rules { get; set; } = new();
     public bool UseMariaDb { get; set; }
+    public bool CheckForUpdates { get; set; } = true;
     public string DbHost { get; set; } = "localhost";
     public int DbPort { get; set; } = 3306;
     public string DbName { get; set; } = "zeiterfassung";

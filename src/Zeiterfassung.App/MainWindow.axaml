@@ -19,7 +19,23 @@
                     <RadioButton Name="NavReport" Classes="nav" GroupName="nav" Content="Auswertung" IsCheckedChanged="Nav_Changed"/>
                     <RadioButton Name="NavData" Classes="nav" GroupName="nav" Content="Daten &amp; Einstellungen" IsCheckedChanged="Nav_Changed"/>
                 </StackPanel>
-                <TextBlock Name="StoreInfo" DockPanel.Dock="Bottom" VerticalAlignment="Bottom" Classes="hint" FontSize="12" Margin="12,0,0,0"/>
+                <StackPanel DockPanel.Dock="Bottom" VerticalAlignment="Bottom">
+                    <!-- Hinweis auf neue Version -->
+                    <Border Name="UpdateCard" IsVisible="False" Background="{StaticResource AccentSoft}" BorderBrush="{StaticResource Accent}"
+                            BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,14">
+                        <StackPanel Spacing="8">
+                            <TextBlock Name="UpdateTitle" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <Button Name="UpdateBtn" Classes="accent" Content="Jetzt aktualisieren" HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" Click="UpdateInstall_Click"/>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button Content="Was ist neu?" Click="UpdateNotes_Click" Padding="8,4" FontSize="12"/>
+                                <Button Content="Später" Click="UpdateLater_Click" Padding="8,4" FontSize="12"/>
+                            </StackPanel>
+                            <TextBlock Name="UpdateStatus" FontSize="12" TextWrapping="Wrap" IsVisible="False"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Name="StoreInfo" Classes="hint" FontSize="12" Margin="12,0,0,0"/>
+                </StackPanel>
             </DockPanel>
         </Border>
 
@@ -233,6 +249,18 @@
                             <Button Content="Sicherungsordner öffnen" Click="OpenBackupFolder_Click"/>
                         </StackPanel>
                         <TextBlock Name="BackupMsg" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Updates" Classes="h2"/>
+                        <TextBlock Classes="hint" Margin="0,0,0,10" Text="Die App fragt beim Start auf GitHub nach, ob es eine neuere Version gibt. Dabei werden keine persönlichen Daten übertragen. Eine neue Version wird links angezeigt und erst nach deiner Bestätigung installiert."/>
+                        <CheckBox Name="CheckUpdatesBox" Content="Beim Start nach neuen Versionen suchen" IsCheckedChanged="CheckUpdates_Changed"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="Jetzt nach Updates suchen" Click="UpdateCheck_Click"/>
+                            <TextBlock Name="UpdateMsg" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 

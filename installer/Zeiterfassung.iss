@@ -1,7 +1,7 @@
 ; Inno-Setup-Skript: erzeugt Zeiterfassung-Setup.exe (Installation ohne Admin-Rechte, pro Benutzer).
 ; Voraussetzung: vorher "dotnet publish" ausführen (siehe README), dann:  ISCC.exe installer\Zeiterfassung.iss
 
-#define AppVersion "1.2.0"
+#define AppVersion "1.3.0"
 
 [Setup]
 AppId={{6F1C2B7E-3A4D-4E8B-9C21-5D7A0E9B4F13}

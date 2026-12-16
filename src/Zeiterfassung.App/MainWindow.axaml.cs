@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     Period _period = Period.Of(PeriodKind.Month, DateOnly.FromDateTime(DateTime.Today));
     List<WorkInterval> _nearIntervals = [];
     List<BreakEntry> _dayBreaks = [];
+    UpdateRelease? _update;
     WorkInterval? _editW;
     BreakEntry? _editB;
     TextBox? _popupBox;
@@ -58,6 +59,91 @@ public partial class MainWindow : Window
         PeriodPicker.SelectedDate = DateTime.Today;
         PeriodKindBox.SelectedIndex = (int)PeriodKind.Month;
         LoadSettingsForm();
+        Updater.CleanUp();
+        if (settings.CheckForUpdates) Opened += async (_, _) => await CheckForUpdate(manual: false);
+    }
+
+    // ---------- Updates ----------
+
+    async Task CheckForUpdate(bool manual)
+    {
+        try
+        {
+            _update = await Updater.CheckAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            if (manual) SetMsg(UpdateMsg, $"Keine Verbindung zu GitHub: {ex.Message}", "Error");
+            return; // beim Start still: offline ist kein Fehler
+        }
+        if (_update is null)
+        {
+            if (manual) SetMsg(UpdateMsg, $"Du hast die neueste Version ({Updater.Current}).", "Accent");
+            return;
+        }
+        UpdateTitle.Text = $"Version {_update.Version} ist verfügbar (installiert: {Updater.Current}).";
+        UpdateStatus.IsVisible = false;
+        UpdateBtn.IsEnabled = true;
+        UpdateCard.IsVisible = true;
+        if (manual) SetMsg(UpdateMsg, $"Version {_update.Version} ist verfügbar – siehe Hinweis links.", "Accent");
+    }
+
+    static void SetMsg(TextBlock t, string text, string brush)
+    {
+        t.Text = text;
+        t.Foreground = Res(brush);
+    }
+
+    async void UpdateCheck_Click(object? sender, RoutedEventArgs e)
+    {
+        SetMsg(UpdateMsg, "Suche …", "Muted");
+        await CheckForUpdate(manual: true);
+    }
+
+    void CheckUpdates_Changed(object? sender, RoutedEventArgs e)
+    {
+        if (_store is null || CheckUpdatesBox.IsChecked == _settings.CheckForUpdates) return;
+        _settings.CheckForUpdates = CheckUpdatesBox.IsChecked == true;
+        _settings.Save();
+    }
+
+    void UpdateLater_Click(object? sender, RoutedEventArgs e) => UpdateCard.IsVisible = false;
+
+    async void UpdateNotes_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_update is { PageUrl.Length: > 0 }) await Launcher.LaunchUriAsync(new Uri(_update.PageUrl));
+    }
+
+    async void UpdateInstall_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_update is not { } u) return;
+        if (!await Confirm($"Version {u.Version} herunterladen und installieren?\n\nVorher wird eine Sicherung deiner Daten im Ordner „Sicherungen“ angelegt. "
+                           + "Danach startet die App neu." + (Updater.Package == UpdatePackage.LinuxDeb ? "\n\nFür die Installation fragt Linux nach deinem Passwort." : ""),
+                           "Update installieren"))
+            return;
+        if (!Try(() => AutoBackup(_store, "vor-Update"))) return;
+
+        UpdateBtn.IsEnabled = false;
+        UpdateStatus.IsVisible = true;
+        SetMsg(UpdateStatus, "Wird heruntergeladen und installiert …", "Muted");
+        try
+        {
+            var (restart, debFile) = await Updater.InstallAsync(u);
+            if (restart)
+            {
+                Close();
+                return;
+            }
+            SetMsg(UpdateStatus, $"Bitte das Paket mit der Softwareverwaltung installieren:\n{debFile}", "Warn");
+            await Launcher.LaunchFileInfoAsync(new FileInfo(debFile));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            UpdateBtn.IsEnabled = true;
+            SetMsg(UpdateStatus, ex is UnauthorizedAccessException
+                ? "Keine Schreibrechte im Programmordner. Bitte die neue Version über „Was ist neu?“ herunterladen."
+                : $"Update fehlgeschlagen: {ex.Message}", "Error");
+        }
     }
 
     // ---------- Speicher ----------
@@ -446,6 +532,7 @@ public partial class MainWindow : Window
         RuleDefault.Text = r.DefaultBreakMinutes.ToString();
         RuleThreshold.Text = r.DefaultThresholdMinutes.ToString();
         RuleMsg.Text = "";
+        CheckUpdatesBox.IsChecked = _settings.CheckForUpdates;
         StoreLocal.IsChecked = !_settings.UseMariaDb;
         StoreMaria.IsChecked = _settings.UseMariaDb;
         LocalPathText.Text = AppSettings.LocalDbPath;
@@ -567,7 +654,7 @@ public partial class MainWindow : Window
         }
         var s = new AppSettings
         {
-            Rules = _settings.Rules, UseMariaDb = true, DbHost = DbHost.Text.Trim(), DbPort = port, DbName = DbName.Text.Trim(),
+            Rules = _settings.Rules, CheckForUpdates = _settings.CheckForUpdates, UseMariaDb = true, DbHost = DbHost.Text.Trim(), DbPort = port, DbName = DbName.Text.Trim(),
             DbUser = DbUser.Text.Trim(), DbPasswordProtected = _settings.DbPasswordProtected,
         };
         if (!string.IsNullOrEmpty(DbPassword.Text)) s.Password = DbPassword.Text;
