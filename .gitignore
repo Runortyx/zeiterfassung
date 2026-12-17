@@ -1,0 +1,22 @@
+# Build-Ausgaben
+bin/
+obj/
+publish/
+dist/
+
+# IDE / lokal
+.vs/
+.vscode/
+*.user
+*.suo
+.idea/
+.claude/
+
+# Laufzeitdaten (nie ins Repo)
+*.db
+*.db-shm
+*.db-wal
+settings.json
+
+# Inhalt des öffentlichen Repos (eigenes Git-Repository)
+public-repo/

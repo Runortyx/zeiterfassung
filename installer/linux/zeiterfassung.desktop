@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Zeiterfassung
+Comment=Arbeitszeiten, Pausen und Auswertungen erfassen
+Exec=@APP@/Zeiterfassung
+Icon=zeiterfassung
+Terminal=false
+Categories=Office;Utility;

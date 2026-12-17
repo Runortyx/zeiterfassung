@@ -91,6 +91,10 @@ Standardmäßig lokal unter `%LOCALAPPDATA%\Zeiterfassung` (Windows) bzw. `~/.lo
 
 Fehler, Ideen oder Fragen gern als [Issue](../../issues) melden.
 
+## Quellcode
+
+Der Quellcode liegt in diesem Repository (C# / .NET 10 / Avalonia, eine Codebasis für Windows und Linux). Wie man die App baut und testet und wie sie intern rechnet, steht in [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
+
 ## Lizenz
 
-Die Anwendung ist **Freeware**: kostenlos nutzbar, privat und beruflich. Details stehen in den [Nutzungsbedingungen](LICENSE.md). Der Quellcode ist nicht öffentlich.
+Die Anwendung ist **Freeware**: kostenlos nutzbar, privat und beruflich. Der Quellcode ist **nur zum Einsehen** veröffentlicht: Du darfst ihn lesen und zur eigenen Prüfung bauen, aber keine veränderten Fassungen weitergeben und keinen Code in andere Software übernehmen. Details stehen in den [Nutzungsbedingungen](LICENSE.md).

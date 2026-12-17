@@ -1,0 +1,146 @@
+﻿<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Zeiterfassung.App.App"
+             RequestedThemeVariant="Light">
+    <Application.Resources>
+      <ResourceDictionary>
+        <!-- Akzentfarbe für Fluent (Buttons „accent“, Auswahl, Fokus) -->
+        <Color x:Key="SystemAccentColor">#0F766E</Color>
+        <Color x:Key="SystemAccentColorDark1">#0D6961</Color>
+        <Color x:Key="SystemAccentColorDark2">#0B5B54</Color>
+        <Color x:Key="SystemAccentColorDark3">#094D47</Color>
+        <Color x:Key="SystemAccentColorLight1">#14857C</Color>
+        <Color x:Key="SystemAccentColorLight2">#2A9A90</Color>
+        <Color x:Key="SystemAccentColorLight3">#4FB0A7</Color>
+
+        <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="Bg" Color="#F4F6F8"/>
+                    <SolidColorBrush x:Key="Card" Color="#FFFFFF"/>
+                    <SolidColorBrush x:Key="Line" Color="#E2E8F0"/>
+                    <SolidColorBrush x:Key="Ink" Color="#0F172A"/>
+                    <SolidColorBrush x:Key="Muted" Color="#475569"/>
+                    <SolidColorBrush x:Key="Accent" Color="#0F766E"/>
+                    <SolidColorBrush x:Key="AccentSoft" Color="#CCFBF1"/>
+                    <SolidColorBrush x:Key="Warn" Color="#92400E"/>
+                    <SolidColorBrush x:Key="WarnSoft" Color="#FEF3C7"/>
+                    <SolidColorBrush x:Key="Info" Color="#1E40AF"/>
+                    <SolidColorBrush x:Key="InfoSoft" Color="#DBEAFE"/>
+                    <SolidColorBrush x:Key="Error" Color="#B91C1C"/>
+                    <SolidColorBrush x:Key="ErrorSoft" Color="#FEF2F2"/>
+                    <SolidColorBrush x:Key="NavHover" Color="#E8EEF2"/>
+                </ResourceDictionary>
+                <!-- Dunkel: Slate-Töne, Textfarben mit mindestens 4.5:1 Kontrast auf Card und den Soft-Flächen -->
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="Bg" Color="#0F172A"/>
+                    <SolidColorBrush x:Key="Card" Color="#1E293B"/>
+                    <SolidColorBrush x:Key="Line" Color="#334155"/>
+                    <SolidColorBrush x:Key="Ink" Color="#E2E8F0"/>
+                    <SolidColorBrush x:Key="Muted" Color="#A3B1C6"/>
+                    <SolidColorBrush x:Key="Accent" Color="#2DD4BF"/>
+                    <SolidColorBrush x:Key="AccentSoft" Color="#134E4A"/>
+                    <SolidColorBrush x:Key="Warn" Color="#FCD34D"/>
+                    <SolidColorBrush x:Key="WarnSoft" Color="#422006"/>
+                    <SolidColorBrush x:Key="Info" Color="#93C5FD"/>
+                    <SolidColorBrush x:Key="InfoSoft" Color="#1E3A5F"/>
+                    <SolidColorBrush x:Key="Error" Color="#FCA5A5"/>
+                    <SolidColorBrush x:Key="ErrorSoft" Color="#450A0A"/>
+                    <SolidColorBrush x:Key="NavHover" Color="#273449"/>
+                </ResourceDictionary>
+        </ResourceDictionary.ThemeDictionaries>
+      </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme/>
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
+
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{DynamicResource Card}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+        <Style Selector="Border.card.highlight">
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+        <Style Selector="TextBlock.h1">
+            <Setter Property="FontSize" Value="24"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        </Style>
+        <Style Selector="TextBlock.h2">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+        <Style Selector="TextBlock.big">
+            <Setter Property="FontSize" Value="28"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="Foreground" Value="{DynamicResource Error}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+        <!-- kompaktere Tabellen: Fluent-Standard schneidet kurze Spaltenköpfe ab -->
+        <Style Selector="DataGridColumnHeader">
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="Background" Value="{DynamicResource Bg}"/>
+        </Style>
+        <Style Selector="DataGridCell">
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+        <!-- ungültige Uhrzeit: roter Rahmen -->
+        <Style Selector="TextBox.invalid /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="{DynamicResource Error}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+
+        <!-- Navigation links: RadioButton als Menüeintrag -->
+        <Style Selector="RadioButton.nav">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="12,10" Margin="0,2"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                        <ContentPresenter Content="{TemplateBinding Content}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.nav:pointerover">
+            <Setter Property="Background" Value="{DynamicResource NavHover}"/>
+        </Style>
+        <Style Selector="RadioButton.nav:checked">
+            <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="RadioButton.nav:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+    </Application.Styles>
+</Application>
