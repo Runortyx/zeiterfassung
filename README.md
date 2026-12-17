@@ -1,112 +1,100 @@
-# Zeiterfassung – Desktop-App für Windows und Linux
+<p align="center">
+  <img src="docs/icon.png" width="96" alt="Zeiterfassung-Icon">
+</p>
 
-Persönliche Zeiterfassung für Windows 10 (ab 1809), Windows 11 und Linux (x64).
-Technik: C# / .NET 10 (LTS) / Avalonia 12, lokale SQLite-Datei, optional MariaDB. Eine Codebasis für alle Plattformen: Jede Änderung gilt für Windows und Linux.
+<h1 align="center">Zeiterfassung</h1>
 
-> **Privates Quellcode-Repository.** Die öffentliche Download-Seite (ohne Code) ist das Repository `zeiterfassung`. Deren Inhalt liegt hier im Ordner `public-repo/` (eigenes Git-Repository, hier ignoriert). Neue Version veröffentlichen: siehe [Release](#release).
+<p align="center">
+  Einfache, moderne Zeiterfassung für Windows und Linux – lokal, ohne Konto, ohne Cloud.
+</p>
 
-## Starten
+<p align="center">
+  <a href="../../releases/latest"><b>⬇ Neueste Version herunterladen</b></a>
+</p>
 
-`publish\Zeiterfassung.exe` doppelklicken. Die Datei ist eigenständig: Es muss keine .NET-Laufzeit installiert sein. Sie kann auch einfach in einen beliebigen Ordner kopiert werden.
+![Screenshot der Tagesansicht](docs/screenshot.png)
 
-## Bauen
+## Funktionen
 
-Voraussetzung ist das .NET-10-SDK. Admin-Rechte sind nicht nötig, Installation zum Beispiel in den Benutzerordner:
+- **Kommt und Geht per Knopf**, getrennt buchbar. Vergessene Geht-Buchungen meldet die App beim nächsten Start.
+- **Mehrere Arbeitsintervalle pro Tag**, z. B. 08:00–12:00 und 12:45–17:00, auch über Mitternacht (22:00–06:00).
+- **Pausen mit klarer Regel:** Jeder Arbeitstag braucht eine Pause von mindestens 30 Minuten. Fehlt sie, wird sie automatisch als *Standardpause* abgezogen und farbig markiert. Nichts wird doppelt abgezogen.
+- **Netto-Arbeitszeit auf einen Blick**, je Intervall und je Tag, in Stunden und als Dezimalwert.
+- **Auswertungen** für Tag, Woche (KW), Monat und Jahr.
+- **CSV-Export** für Excel mit Zeitraum, Intervallen, Pausen und Summen.
+- **Sicherung und Wiederherstellung** per Klick. Vor jedem Überschreiben legt die App automatisch eine Sicherheitskopie an.
+- **Schnelle Eingabe:** `8` wird zu `08:00`, `1230` zu `12:30`. Ungültige Zeiten wie `25` werden direkt am Feld erklärt.
+- **Hell oder dunkel:** Dunkelmodus per Schalter links unten.
+- **Optional MariaDB** als zentraler Speicher. Ohne Server läuft die App komplett lokal.
 
-```powershell
-Invoke-WebRequest https://dot.net/v1/dotnet-install.ps1 -OutFile dotnet-install.ps1
-.\dotnet-install.ps1 -Channel 10.0 -InstallDir "$env:USERPROFILE\.dotnet"
+## Installation
+
+### Windows
+
+1. Unter [Releases](../../releases/latest) die Datei **`Zeiterfassung.exe`** herunterladen.
+2. In einen beliebigen Ordner legen, z. B. `Dokumente\Programme`, und doppelklicken. Eine Installation ist nicht nötig und auch keine .NET-Laufzeit.
+
+> **Windows-SmartScreen-Hinweis:** Die EXE ist nicht digital signiert. Beim ersten Start erscheint deshalb eventuell „Der Computer wurde durch Windows geschützt“. Dann auf **Weitere Informationen → Trotzdem ausführen** klicken.
+
+**Systemvoraussetzungen:** Windows 10 (Version 1809 oder neuer) oder Windows 11, 64 Bit.
+
+### Linux
+
+**Debian, Ubuntu, Linux Mint, Pop!_OS (empfohlen):** Unter [Releases](../../releases/latest) die Datei **`zeiterfassung_<Version>_amd64.deb`** herunterladen und per Doppelklick installieren, oder im Terminal:
+
+```sh
+sudo apt install ./zeiterfassung_*_amd64.deb
 ```
 
-> Hinweis: Auf diesem Rechner scheiterte das Entpacken durch das Skript an einer gesperrten Datei (vermutlich Virenscanner). Funktioniert hat Folgendes: das SDK-Zip von builds.dotnet.microsoft.com laden und mit `tar -xf sdk.zip -C $env:USERPROFILE\.dotnet` entpacken.
+Die App erscheint danach im Anwendungsmenü als **Zeiterfassung**. Deinstallieren mit `sudo apt remove zeiterfassung`, deine Daten bleiben dabei erhalten.
 
-Im Projektordner ausführen (`$dn` = Pfad zu `dotnet.exe`):
+**Andere Distributionen (Fedora, Arch, openSUSE …):**
 
-```powershell
-$dn = "$env:USERPROFILE\.dotnet\dotnet.exe"
-& $dn test tests\Zeiterfassung.Tests                          # Tests
-& $dn run --project src\Zeiterfassung.App                     # Starten zum Entwickeln
-& $dn publish src\Zeiterfassung.App -c Release -r win-x64 -o publish        # Windows -> publish\Zeiterfassung.exe
-& $dn publish src\Zeiterfassung.App -c Release -r linux-x64 -o dist\linux   # Linux-Programm (Cross-Build unter Windows)
-python installer\linux\package.py 1.3.0                                    # -> dist\Zeiterfassung-1.3.0-linux-x64.tar.gz und dist\zeiterfassung_1.3.0_amd64.deb
-```
-
-Die `nuget.config` im Projekt trägt nuget.org als Paketquelle ein, weil die globale NuGet-Konfiguration hier keine Quelle enthält.
-
-### Installer (optional)
-
-Wer statt der einzelnen EXE ein Setup möchte: [Inno Setup 6](https://jrsoftware.org/isinfo.php) installieren, dann
-
-```powershell
-& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" installer\Zeiterfassung.iss   # -> dist\Zeiterfassung-Setup-1.3.0.exe
-```
-
-Das Setup installiert ohne Admin-Rechte pro Benutzer und legt einen Startmenü-Eintrag an. Die Daten bleiben bei der Deinstallation erhalten.
-Den Pfad zu `ISCC.exe` an deine Installation anpassen.
-
-## Release
-
-1. Die Version in `src/Zeiterfassung.App/Zeiterfassung.App.csproj` (`<Version>`) und in `CHANGELOG.md` erhöhen, dann `CHANGELOG.md` nach `public-repo/` kopieren.
-2. Windows-EXE und Linux-Paket bauen (siehe oben), committen und ein Tag setzen: `git tag v1.3.0; git push --tags`.
-3. Die EXE im öffentlichen Repo veröffentlichen:
-   ```powershell
-   gh release create v1.3.0 publish\Zeiterfassung.exe dist\Zeiterfassung-1.3.0-linux-x64.tar.gz dist\zeiterfassung_1.3.0_amd64.deb --repo <konto>/zeiterfassung --title "Zeiterfassung 1.3.0" --notes-file public-repo\CHANGELOG.md
+1. Die Datei **`Zeiterfassung-<Version>-linux-x64.tar.gz`** herunterladen.
+2. Entpacken und installieren (ohne root-Rechte, nur für deinen Benutzer):
+   ```sh
+   tar -xzf Zeiterfassung-*-linux-x64.tar.gz
+   cd Zeiterfassung-*-linux-x64
+   ./install.sh
    ```
-4. Änderungen in `public-repo/` dort committen und pushen.
+3. Die App erscheint im Anwendungsmenü als **Zeiterfassung**. Ohne Installation geht es auch direkt mit `./Zeiterfassung`.
 
-## Bedienung
-
-- **Erfassen:** Tag wählen und Intervalle mit Beginn und Ende eintragen. Eingaben wie `8`, `830`, `8.30` werden beim Verlassen des Feldes zu `08:00` bzw. `08:30` ergänzt. Mit Enter wird gespeichert. Eine Zeile anklicken = bearbeiten oder löschen (mit Rückfrage).
-- **Pausen:** als Von–Bis innerhalb eines Intervalls.
-- **Auswertung:** Tag, Woche (KW, Mo–So), Monat oder Jahr. Ein Doppelklick auf einen Tag öffnet ihn. Über „CSV exportieren …“ wird der gewählte Zeitraum exportiert.
-- **Daten & Einstellungen:** Pausenregeln, Sicherung und Wiederherstellung, Speicherort.
-
-## Zeitregeln
-
-| Regel | Festlegung |
-|---|---|
-| Über Mitternacht | Liegt das Ende vor dem Beginn, endet das Intervall am Folgetag (z. B. 22:00–06:00 = 8:00 h). Das Intervall zählt zum Tag seines Beginns. Pausen nach Mitternacht trägt man beim Tag des Schichtbeginns ein. |
-| Mindestpause | Jeder Arbeitstag braucht eine Pause von mindestens 30 min (einstellbar). Eine Lücke von mindestens 30 min zwischen zwei Intervallen zählt ebenfalls als diese Pause. |
-| Kurze Pausen | Pausen unter 30 min sind nur zusätzlich zu einer Pause ab 30 min erlaubt. Sonst lehnt die App die Eingabe mit einer Meldung ab. |
-| Standardpause | Fehlt die Pause ab 30 min, werden 30 min als **Standardpause** abgezogen, genau einmal pro Tag und vom längsten Intervall. In der Oberfläche ist sie gelb markiert, in Tabelle und CSV als „Standardpause“. |
-| Kein Doppelabzug | Eine erfasste Pause ab 30 min ersetzt die Standardpause. Jede erfasste Pause wird nur dem Intervall abgezogen, in dem sie liegt. Lücken werden nicht abgezogen, weil sie ohnehin keine Arbeitszeit sind. |
-| Schwelle (optional) | „Standardpause erst ab Brutto X min“. Voreingestellt ist 0, die Standardpause gilt dann immer. Für § 4 ArbZG wäre 360 (6 h) der passende Wert. |
-| Validierung | Ungültige Uhrzeiten, Ende gleich Beginn, überschneidende Intervalle (auch mit der Nachtschicht vom Vortag), überschneidende Pausen und Pausen außerhalb der Arbeitszeit werden mit einer Meldung abgelehnt. Bei Intervallen über 12 h fragt die App nach. |
-
-Netto = Brutto (Summe der Intervalle) − erfasste Pausen − ggf. Standardpause.
+**Systemvoraussetzungen:** 64-Bit-Linux mit grafischer Oberfläche (X11 oder XWayland), z. B. Ubuntu 22.04+, Debian 12+, Fedora, Linux Mint. Benötigt werden die üblichen Desktop-Bibliotheken `libICU` und `fontconfig`; sie sind auf Desktop-Systemen in der Regel vorhanden.
 
 ## Updates
 
-Beim Start fragt die App `api.github.com/repos/Runortyx/zeiterfassung/releases/latest` ab (abschaltbar unter *Daten & Einstellungen → Updates*). Ist die Version neuer, erscheint links ein Hinweis. „Jetzt aktualisieren“ legt eine Sicherung an, lädt die passende Datei, prüft die SHA-256-Prüfsumme aus GitHub und installiert:
+Beim Start schaut die App auf GitHub nach, ob es eine neuere Version gibt. Wenn ja, erscheint links ein Hinweis mit **Jetzt aktualisieren**. Die App sichert vorher deine Daten, lädt die neue Version, prüft deren Prüfsumme und startet neu. Unter Linux mit `.deb` fragt das System dabei nach deinem Passwort. Die Prüfung lässt sich unter *Daten & Einstellungen → Updates* abschalten. Es werden keine persönlichen Daten übertragen.
 
-- Windows (`Zeiterfassung.exe`) und Linux-tar.gz: Die laufende Datei wird in `*.old` umbenannt, die neue an ihre Stelle gelegt und gestartet. `*.old` wird beim nächsten Start gelöscht.
-- Linux-.deb (Programm liegt unter `/usr`): `pkexec apt-get install -y <datei>.deb`. Ohne pkexec oder bei Abbruch öffnet die App das Paket in der Softwareverwaltung.
+## So funktioniert's
 
-Für den Updater muss jedes Release diese Dateinamen tragen: `Zeiterfassung.exe`, `Zeiterfassung-X.Y.Z-linux-x64.tar.gz`, `zeiterfassung_X.Y.Z_amd64.deb`.
+| Bereich | Was du tust |
+|---|---|
+| **Erfassen** | Tag wählen, Beginn und Ende eintragen, Enter drücken. Pausen trägst du rechts als Von–Bis ein. Eine Zeile anklicken, um sie zu bearbeiten oder zu löschen. |
+| **Auswertung** | Zeitraum wählen (Tag, Woche, Monat, Jahr) und mit ◀ ▶ blättern. Ein Doppelklick auf einen Tag öffnet ihn. Über **CSV exportieren** speicherst du den Zeitraum als Datei. |
+| **Daten & Einstellungen** | Pausenregeln, Sicherung und Wiederherstellung, Speicherort (lokal oder MariaDB). |
 
-## Speicherung, MariaDB, Sicherung
+### Pausenregeln
 
-- **Lokal (Standard):** `%LOCALAPPDATA%\Zeiterfassung\zeiterfassung.db` (SQLite), unter Linux `~/.local/share/Zeiterfassung/zeiterfassung.db`. Dort liegen auch `settings.json` und der Ordner `Sicherungen`. Mit der Umgebungsvariable `ZEITERFASSUNG_DATA` lässt sich ein anderer Ordner verwenden (portabel oder zum Testen).
-- **MariaDB (optional, ab 10.5):** Unter *Daten & Einstellungen → Speicherort* Server, Port, Datenbank, Benutzer und Passwort eintragen, dann „Verbindung testen“ und „Speicherort übernehmen“. Die Tabellen `ze_intervals` und `ze_breaks` legt die App selbst an. Die Datenbank selbst muss vorhanden sein und der Benutzer CREATE-Rechte haben.
-  - **Zusammenspiel:** Es ist immer genau **ein** Speicher aktiv, es gibt keine Synchronisation und damit keine Konflikte. Die lokale Datei bleibt beim Umschalten unverändert erhalten. „Lokale Daten nach MariaDB kopieren“ überträgt den lokalen Bestand. Vorhandene MariaDB-Daten werden nach Rückfrage ersetzt, vorher legt die App eine Sicherheitskopie an.
-  - Ist MariaDB beim Start nicht erreichbar, fragt die App, ob vorübergehend lokal gearbeitet werden soll. Das wird links unten deutlich angezeigt.
-  - Windows: Das Passwort wird per DPAPI verschlüsselt und ist nur für den eigenen Windows-Benutzer lesbar. Linux: Es steht in `settings.json` mit Dateirechten 600 (nur der eigene Benutzer). Ein unter Windows gespeichertes Passwort muss unter Linux neu eingegeben werden.
-- **Sicherung:** eine JSON-Datei mit allen Intervallen, Pausen und Regeln, unabhängig davon, welcher Speicher aktiv ist.
-- **Wiederherstellen:** Die App zeigt zuerst den Inhalt der Sicherung und den aktuellen Bestand und warnt, dass alles ersetzt wird. Danach legt sie automatisch eine Sicherheitskopie an (`Sicherungen\vor-Wiederherstellung_….json`) und ersetzt die Daten in einer Transaktion (alles oder nichts).
+- Eine Pause muss **mindestens 30 Minuten** dauern (einstellbar). Kürzere Pausen sind nur **zusätzlich** erlaubt.
+- Eine **Lücke von mindestens 30 Minuten** zwischen zwei Intervallen zählt ebenfalls als Pause.
+- Ist keine solche Pause erfasst, wird die **Standardpause** (30 min) einmal pro Tag abgezogen und gelb markiert.
+- Optional: Die Standardpause gilt erst ab einer bestimmten Tagesarbeitszeit. Für § 4 ArbZG passt z. B. „ab 6 Stunden“.
+- Intervalle über Mitternacht zählen zum Tag ihres Beginns.
 
-## CSV-Format
+### Wo liegen meine Daten?
 
-Die Datei ist semikolongetrennt, in UTF-8 mit BOM und nutzt das Dezimalkomma, damit Excel sie direkt öffnen kann. Inhalt:
+Standardmäßig lokal unter `%LOCALAPPDATA%\Zeiterfassung` (Windows) bzw. `~/.local/share/Zeiterfassung` (Linux) als SQLite-Datei. Eine Sicherung aus Windows lässt sich unter Linux wiederherstellen und umgekehrt. Dort liegt auch der Ordner `Sicherungen`. Außer der Update-Abfrage bei GitHub überträgt die App nichts ins Internet.
 
-- Zeile 1: Zeitraum (von, bis, Bezeichnung)
-- je Tag: Zeilen „Arbeit“ (Beginn, Ende mit `(+1)` bei Folgetag, Brutto, Pause, Netto, Netto in Std., Pausenart, Notiz), Zeilen „Pause“ und eine „Tagessumme“ mit Pausenart und Hinweisen
-- am Ende: „Gesamt“ mit der Zahl der Arbeitstage
+**MariaDB (optional, ab 10.5):** Unter *Daten & Einstellungen → Speicherort* die Serverdaten eintragen. Es ist immer genau ein Speicher aktiv, es gibt keine Synchronisation. Mit „Lokale Daten nach MariaDB kopieren“ ziehen deine Daten um. Das Passwort wird unter Windows mit Windows-Datenschutz verschlüsselt gespeichert, unter Linux in einer nur für dich lesbaren Datei.
 
-## Projektstruktur
+## Fragen und Fehler melden
 
-```
-src/Zeiterfassung.Core   Rechenregeln, Validierung, Zeiträume, CSV, Sicherung, SqlStore (SQLite/MariaDB)
-src/Zeiterfassung.App    Avalonia-Oberfläche (Windows + Linux), Einstellungen
-tests/Zeiterfassung.Tests  xUnit-Tests (Core)
-installer/               Inno-Setup-Skript (Windows), installer/linux: install.sh, Startmenü-Eintrag, Paketskript
-```
+Fehler, Ideen oder Fragen gern als [Issue](../../issues) melden.
+
+## Quellcode
+
+Der Quellcode liegt in diesem Repository (C# / .NET 10 / Avalonia, eine Codebasis für Windows und Linux). Wie man die App baut und testet und wie sie intern rechnet, steht in [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md).
+
+## Lizenz
+
+Die Anwendung ist **Freeware**: kostenlos nutzbar, privat und beruflich. Der Quellcode ist **nur zum Einsehen** veröffentlicht: Du darfst ihn lesen und zur eigenen Prüfung bauen, aber keine veränderten Fassungen weitergeben und keinen Code in andere Software übernehmen. Details stehen in den [Nutzungsbedingungen](LICENSE.md).
