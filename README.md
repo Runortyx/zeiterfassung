@@ -12,7 +12,9 @@
   <a href="../../releases/latest"><b>⬇ Neueste Version herunterladen</b></a>
 </p>
 
-![Screenshot der Tagesansicht](docs/screenshot.png)
+| Hell | Dunkel |
+|:---:|:---:|
+| ![Tagesansicht im hellen Modus](docs/screenshot.png) | ![Tagesansicht im Dunkelmodus](docs/screenshot-dark.png) |
 
 ## Funktionen
 
