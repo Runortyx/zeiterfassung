@@ -1,4 +1,4 @@
-# Spiegelt den Stand von main ins öffentliche Repo – ohne CLAUDE.md, auch nicht in der Historie.
+﻿# Spiegelt den Stand von main ins öffentliche Repo – ohne CLAUDE.md, auch nicht in der Historie.
 # Aufruf aus dem Projektordner:  powershell -File tools\publish-source.ps1 [-Push]
 # Erwartet das öffentliche Repo (Runortyx/zeiterfassung) als Klon in public-repo\.
 param([string]$Public = "$PSScriptRoot\..\public-repo", [switch]$Push)
@@ -22,7 +22,8 @@ try {
     git -C $Public fetch --quiet --no-tags $tmp main
     if ($LASTEXITCODE) { throw "fetch fehlgeschlagen" }
     $src = git -C $Public rev-parse FETCH_HEAD
-    if ((git -C $Public merge-base --is-ancestor $src HEAD; $LASTEXITCODE) -eq 0) { "Öffentliches Repo ist schon aktuell."; return }
+    git -C $Public merge-base --is-ancestor $src HEAD
+    if ($LASTEXITCODE -eq 0) { "Öffentliches Repo ist schon aktuell."; return }
 
     # Inhalt exakt vom privaten Stand übernehmen (auch gelöschte Dateien), Historie per Merge verbinden.
     git -C $Public merge --quiet --no-commit -s ours --allow-unrelated-histories $src
