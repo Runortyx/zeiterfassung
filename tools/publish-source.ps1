@@ -17,7 +17,7 @@ try {
     # Deterministisch: gleiche Commits ergeben jedes Mal dieselben Hashes, spätere Läufe hängen nur Neues an.
     git -C $tmp filter-branch --force --index-filter 'git rm --cached --ignore-unmatch --quiet CLAUDE.md' -- main | Out-Null
     if ($LASTEXITCODE) { throw "filter-branch fehlgeschlagen" }
-    if (git -C $tmp log --all --format=%H -- CLAUDE.md) { throw "CLAUDE.md ist noch in der Historie – Abbruch." }
+    if (git -C $tmp log main --format=%H -- CLAUDE.md) { throw "CLAUDE.md ist noch in der Historie – Abbruch." }
 
     git -C $Public fetch --quiet --no-tags $tmp main
     if ($LASTEXITCODE) { throw "fetch fehlgeschlagen" }
